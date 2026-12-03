@@ -1,0 +1,4 @@
+node_modules/
+reports/
+frames-*/
+clip-*.mp4

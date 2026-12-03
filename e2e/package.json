@@ -1,0 +1,12 @@
+{
+  "name": "walkdown-e2e",
+  "private": true,
+  "type": "module",
+  "description": "Walkdown scenario tests and demo pipeline: drives the real app in Jira with fake data.",
+  "scripts": {
+    "scenarios": "node run.mjs"
+  },
+  "dependencies": {
+    "playwright-core": "1.49.1"
+  }
+}

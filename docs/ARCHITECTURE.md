@@ -2,7 +2,7 @@
 
 > **The one canonical document for Walkdown's architecture and functions.** Update it in the same commit as any change to modules, resolvers, storage, events or data shapes. If the code and this file disagree, fix whichever is wrong. Pitch: `README.md`.
 
-Last updated: 2026-11-17
+Last updated: 2026-12-03
 
 ---
 
@@ -51,6 +51,7 @@ docs/ARCHITECTURE.md        this file
 | `jira:issuePanel` | `walkdown-work-order-panel` | Same `workspace` resource and resolver; `App.jsx` renders `WorkOrderPanel` when `context.extension.type === 'jira:issuePanel'`. Icon `resource:workspace;walkdown-icon.svg` | ✅ deployed (v6.3.0) |
 | `trigger` | `walkdown-work-order-trigger` | `avi:jira:created:issue`, `avi:jira:updated:issue`, filter `ignoreSelf: true` → function `work-order-check` (`src/index.onWorkOrderEvent`) → `checkWorkOrder` asApp | ✅ deployed (v6.3.0) |
 | `objectStore` | `precedent-objects` | `storageClass: standard` (Preview). Added in app v3.0.0 (major upgrade, admin approval) | ✅ deployed |
+| `consumer` + `function` | `walkdown-recheck-consumer` → `recheck` | Queue `walkdown-recheck` (async events) → `src/index.onRecheck` (`src/recheck.js`), timeout 300 s. After a decision is recorded, approved or withdrawn, the open work orders in the site's space that touch its equipment (text, hand-set tags or last check) are found with one JQL search asApp and re-checked in batches of 20 | ✅ deployed (v7.0.0), verified by the e2e suite |
 | `jira:entityProperty` | `walkdown-check-index` | Indexes issue property `walkdown.check` for JQL: `status` → **`walkdownStatus`**, `siteId` → **`walkdownSite`** (strings). Only values written after install are indexed. Verified: `project = "FAC" AND walkdownStatus = conflict` | ✅ deployed (v5.0.0) |
 | `jira:workflowValidator` | `precedent-open-conflict-validator` | **Expression** validator (Preview), no function: passes when issue property `walkdown.check` is absent or `status != 'conflict'`, otherwise returns a string error quoting the decision. Project types: company- and team-managed. Rule key in workflows: `forge:expression-validator`, parameter `key` = extension ARI `ari:cloud:ecosystem::extension/0fa45447-…/27ecd14d-…/static/precedent-open-conflict-validator` (dev env) | ✅ deployed (v4.0.0) |
 
@@ -80,8 +81,10 @@ docs/ARCHITECTURE.md        this file
 | `undoSiteGraph` | `{ siteId, rev }` | `{ graph }`: applies the newest undoable log entry's inverse, marks it undone | Any user | ✅ built, not yet deployed |
 | `graphHistory` | `{ siteId }` | `[{ rev, at, by, label, count, undone, undoable }]` newest first | Any user | ✅ built, not yet deployed |
 | `listDecisions` | `{ siteId }` | `Decision[]` newest first | Any user | ✅ deployed |
-| `createDecision` | `{ siteId, statement ≤300, reason ≤1000, equipment: tags (≥1), guards: phrases, pin?, decidedAt? }` | `Decision` (standing; `decidedBy` from context) | Any user | ✅ deployed |
-| `withdrawDecision` | `{ siteId, decisionId }` | standing → `withdrawn`, proposed → `rejected` | Any user | ✅ deployed |
+| `createDecision` | `{ siteId, statement ≤300, reason ≤1000, equipment: tags (≥1), guards: phrases, pin?, decidedAt? }` | `Decision` (standing; `decidedBy` from context). Queues a re-check of affected open work orders | Any user | ✅ deployed |
+| `withdrawDecision` | `{ siteId, decisionId }` | standing → `withdrawn`, proposed → `rejected`. Queues a re-check of affected open work orders | Standing: site approvers only (as weighty as superseding). Proposal: approvers or its proposer | ✅ deployed (v7.0.0) |
+| `enforcementStatus` | `{ siteId }` | `{ state: 'on' / 'off' / 'nothing-to-guard' / 'unavailable' / 'no-space', report: [{ workflow, guarded, already, skipped? }] }`: what attaching the validator would change in the space's workflows (`src/workflowPlan.js`) | asUser (reads workflows) | ✅ deployed (v7.0.0) |
+| `enforceInWorkflows` | `{ siteId }` | Same shape + `changed`. Adds the validator to every transition into a *work* status (In Progress category and named like progress/doing/implement/work; holding states such as Pending are left alone), dry-runs `/workflows/update/validation`, then `/workflows/update`. Validator id read from `/workflows/capabilities` (differs per environment). Skips Jira's read-only built-in workflow. Idempotent | asUser: Jira admin (scope `manage:jira-configuration`) | ✅ deployed (v7.0.0), verified on WDT: 6 transitions in 3 workflows |
 | `proposeSupersession` | `{ siteId, decisionId, statement, reason, issueKey? }` | `{ proposal (status proposed, supersedes, originIssueKey), original }` | User must see `issueKey` | ✅ deployed |
 | `approveDecision` | `{ siteId, decisionId }` | `{ approved, superseded, selfApproved, recheck? }`. Only `site.approvers` (default: creator). On approval the original becomes `superseded`, and the origin work order gets the new decision acknowledged and is re-checked | Site approvers | ✅ deployed |
 | `checkWorkOrder` | `{ issueKey }` | the `walkdown.check` value (or `{ status: 'unlinked' }`) | User must see the issue; check runs asApp | ✅ deployed |
@@ -143,7 +146,10 @@ docs/ARCHITECTURE.md        this file
 | `ModelViewer.jsx` | three.js 0.186.1 viewer for a bundled model (`source.url`, fetched from the app's own resource) or a scan Blob. Objects whose glTF `extras.tag` is set are selectable (click → `onSelectTag`); other clicks → `onPick({ point, normal })`. `highlights` { tag: 'decision' \| 'blocked' } and `selectedTag` recolour in place. `ScanViewer.jsx` is now a thin wrapper used by Diagnostics | ✅ deployed (v6.4.0) |
 
 ### 5.3 Event triggers, web triggers, Rovo actions
-- Trigger `walkdown-work-order-trigger` (see §5.1): every created or updated work order is checked (asApp). Errors are logged, never thrown. Web triggers and Rovo: none yet.
+- Trigger `walkdown-work-order-trigger` (see §5.1): every created or updated work order is checked (asApp). Errors are logged, never thrown.
+- Queue `walkdown-recheck` (see §5.1): re-checks after decision changes.
+- **Matching** (`src/match.js`, deterministic, no AI): a tag matches as people type it (`AHU-1` = `AHU 1` = `AHU1` = `ahu_1` = `AHU-01`, never `AHU10` / `AHU-1A` / `AHU-1-2`); a guard matches its inflections (`shutting down`, `isolated`), a split phrasal verb (`shut AHU-1 down`) and a fixed synonym list `GUARD_SYNONYMS` (`turn off` / `switch off` / `power down` / `de-energize` count as `shut down`; `lock out` / `tag out` / `isolation` as `isolate`). Each conflict records `phrasesMatched: [{ guard, text }]`, so the panel quotes the work order's own words.
+- **Notification once:** Jira sends *created* and *updated* for one new work order within milliseconds, so two checks can run at once. Each claims `notified:<issueKey>:<decisionId>` with KVS `keyPolicy: FAIL_IF_EXISTS` before commenting (found by the e2e suite: a work order got two comments).
 
 ### 5.4 Storage
 | Store | Keys | Contents |
@@ -153,6 +159,7 @@ docs/ARCHITECTURE.md        this file
 | Jira issue property | `walkdown.equipment` | `{ tags: [TAG] }`: equipment a work order touches, set by hand in the panel |
 | KVS | `decision:<siteId>:<id>` | Decision records (§5.2) |
 | KVS | `resolution:<issueKey>:<decisionId>` | `{ type: 'reaffirm', reason, by, at }` |
+| KVS | `notified:<issueKey>:<decisionId>` | `{ at }`: the decision's author was notified on this work order (atomic claim, see §5.3) |
 | KVS | `graph:<siteId>` | The site's building context graph (≈88 KB for the sample): the `exb-graph.json` shape + `seededFrom`, `updatedAt`, `rev`; schema v2 adds optional `pos {x,y,z}` and `system` on nodes, `system` and `attrs` on links, and `as-entered` values (`enteredBy`, `enteredAt`). Edits are capped at 230 KB per site (KVS value limit 240 KB). Source of truth for the graph (§6.7); helpers in `src/graph.js`, `src/graphKeys.js` |
 | KVS | `graphlog:<siteId>` | Recent graph edits, newest first: `{ rev, at, by, label, count, inverse, undone? }`, ≤ 40 entries and ≤ 180 KB (oldest dropped; a single huge edit is kept without its inverse) |
 | KVS | `site:<id>` | Sites (now also `equipmentSource: { kind: 'assets', siteName }` and `approvers: [accountId]`) |
@@ -162,6 +169,7 @@ docs/ARCHITECTURE.md        this file
 |---|---|
 | `read:jira-work` | Reading work orders and `walkdown.check` (`ValidatorSpike`, later the check) |
 | `write:jira-work` | Writing `walkdown.check` (`ValidatorSpike`, later the check) |
+| `manage:jira-configuration` | `enforceInWorkflows` (asUser): adding the validator to the space's workflows. Added in v7.0.0 (major version: installs must approve the upgrade) |
 | `storage:app` | Site records in Forge KVS (`sites.js`); Assets model id cache |
 | `read:servicedesk-request` | `GET /rest/servicedeskapi/assets/workspace` (find the Assets workspace id) |
 | `read:` / `write:cmdb-schema:jira`, `…cmdb-type…`, `…cmdb-attribute…`, `…cmdb-object…`, `read:cmdb-icon:jira` | Create/read the Walkdown Assets schema, types, attributes and objects (`assets.js`). **No delete scopes**, by design. The linter doesn't check Assets routes, so these were added by hand |

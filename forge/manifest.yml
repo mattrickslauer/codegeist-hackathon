@@ -86,7 +86,15 @@ modules:
       name: Walkdown
       tools:
         - get-equipment-context
+  # Re-check open work orders after a decision is recorded, approved or withdrawn (src/recheck.js).
+  consumer:
+    - key: walkdown-recheck-consumer
+      queue: walkdown-recheck
+      function: recheck
   function:
+    - key: recheck
+      handler: index.onRecheck
+      timeoutSeconds: 300
     - key: resolver
       handler: index.handler
     - key: work-order-check
@@ -133,6 +141,8 @@ permissions:
     # Read work orders and their `walkdown.check` property; write that property (spike 3 test controls, later the check).
     - read:jira-work
     - write:jira-work
+    # Attach the validator to the site's workflows (Settings → Enforcement), asUser: only a Jira admin can.
+    - manage:jira-configuration
     # Sites records in Forge KVS.
     - storage:app
     # Jira Assets (spike 4): find the workspace, then create/read the Walkdown schema, types, attributes, objects.

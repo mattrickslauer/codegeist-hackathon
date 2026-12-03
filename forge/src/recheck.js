@@ -1,0 +1,76 @@
+/**
+ * Re-check open work orders when the decisions about their equipment change.
+ *
+ * A new standing decision must block open work orders that now conflict with it, and a withdrawn or
+ * superseded one must release the work orders it blocked, without anyone editing them. Finding them is
+ * one JQL search (asApp) over the site's space; the checks themselves run on the `walkdown-recheck`
+ * queue (async events), because a busy space can have hundreds of open work orders.
+ */
+import api, { route } from '@forge/api';
+import { Queue } from '@forge/events';
+import { getSite } from './sites';
+import { normaliseTag } from './decisions';
+import { CHECK_PROPERTY, EQUIPMENT_PROPERTY, checkWorkOrder } from './check';
+import { touchesAny } from './match';
+
+const queue = new Queue({ key: 'walkdown-recheck' });
+const KEYS_PER_EVENT = 20;
+const EVENTS_PER_PUSH = 50;
+const MAX_SCANNED = 1000;
+
+/** Keys of the open work orders in the site's space that touch `tags`. */
+export async function affectedWorkOrders(site, tags) {
+  const want = [...new Set(tags.map(normaliseTag))];
+  if (!site.space?.key || !want.length) return [];
+  const keys = [];
+  let nextPageToken;
+  let scanned = 0;
+  do {
+    const res = await api.asApp().requestJira(route`/rest/api/3/search/jql`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({
+        jql: `project = "${site.space.key}" AND statusCategory != Done ORDER BY updated DESC`,
+        fields: ['summary', 'description'],
+        properties: [CHECK_PROPERTY, EQUIPMENT_PROPERTY],
+        maxResults: 100,
+        ...(nextPageToken ? { nextPageToken } : {}),
+      }),
+    });
+    if (!res.ok) throw new Error(`Searching ${site.space.key} failed: ${res.status} ${(await res.text()).slice(0, 200)}`);
+    const page = await res.json();
+    for (const issue of page.issues ?? []) if (touchesAny(issue, want)) keys.push(issue.key);
+    scanned += page.issues?.length ?? 0;
+    nextPageToken = page.nextPageToken;
+  } while (nextPageToken && scanned < MAX_SCANNED);
+  return keys;
+}
+
+/** Queue re-checks for a site's open work orders touching `tags`. Never throws: the decision change already happened. */
+export async function queueRecheck(siteId, tags, reason) {
+  try {
+    const site = await getSite(siteId);
+    const keys = await affectedWorkOrders(site, tags);
+    const events = [];
+    for (let i = 0; i < keys.length; i += KEYS_PER_EVENT) events.push({ body: { keys: keys.slice(i, i + KEYS_PER_EVENT), reason } });
+    for (let i = 0; i < events.length; i += EVENTS_PER_PUSH) await queue.push(events.slice(i, i + EVENTS_PER_PUSH));
+    console.log(`recheck (${reason}): ${keys.length} open work order(s) in ${site.space?.key ?? 'no space'} queued`);
+    return { queued: keys.length };
+  } catch (err) {
+    console.error(`recheck (${reason}) failed: ${err.message}`);
+    return { queued: 0, error: err.message };
+  }
+}
+
+/** Queue consumer: check each work order in the batch. */
+export async function onRecheck(event) {
+  const keys = event?.body?.keys ?? [];
+  for (const key of keys) {
+    try {
+      const r = await checkWorkOrder(key);
+      console.log(`recheck ${key}: ${r.status}`);
+    } catch (err) {
+      console.error(`recheck ${key} failed: ${err.message}`);
+    }
+  }
+}

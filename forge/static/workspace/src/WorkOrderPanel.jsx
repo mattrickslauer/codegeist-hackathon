@@ -59,7 +59,10 @@ function ConflictCard({ issueKey, conflict, onChanged }) {
       <div className="wp-match">
         <span>This work order</span>
         {conflict.guardsMatched.length > 0
-          ? <>wants to <mark>{conflict.guardsMatched.join(', ')}</mark></>
+          ? <>wants to {(conflict.phrasesMatched?.length ? conflict.phrasesMatched : conflict.guardsMatched.map((g) => ({ guard: g, text: g })))
+            .map((p, i) => (
+              <span key={p.guard}>{i > 0 && ', '}<mark title={p.text.toLowerCase() === p.guard.toLowerCase() ? undefined : `Counts as "${p.guard}"`}>{p.text.toLowerCase()}</mark></span>
+            ))}</>
           : <>touches</>}
         {conflict.matched.map((t) => <button key={t} type="button" className="wp-tag" onClick={() => openOnModel(conflict.siteId, t)} title="Show it on the building">{t}</button>)}
         {conflict.guardsMatched.length === 0 && <span className="subtle">(any work on it needs review)</span>}

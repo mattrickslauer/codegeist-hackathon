@@ -19,16 +19,87 @@ export function adfText(node) {
 
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/** Tags (from `candidates`) that appear in `text` as whole tokens. */
-export function detectTags(text, candidates) {
-  const hay = String(text ?? '').toUpperCase();
-  return candidates.filter((tag) => new RegExp(`(^|[^A-Z0-9-])${escapeRe(tag)}(?![A-Z0-9])`).test(hay));
+/**
+ * A tag as people type it: "AHU-1" also matches "AHU 1", "AHU1", "ahu_1" and "AHU-01",
+ * but never another unit ("AHU10", "AHU-1A", "AHU-1-2", "XAHU1").
+ */
+function tagPattern(tag) {
+  const tokens = normaliseTag(tag).match(/[A-Z]+|[0-9]+/g) ?? [];
+  if (!tokens.length) return null;
+  const body = tokens
+    .map((t) => (/^[0-9]+$/.test(t) ? `0*${t.replace(/^0+(?=.)/, '')}` : escapeRe(t)))
+    .join('[-_. ]?');
+  return new RegExp(`(?<![A-Z0-9])(?<![A-Z0-9][-_.])${body}(?![-_.]?[A-Z0-9])`);
 }
 
-/** Guarded action phrases (lowercase) found in `text` as whole words/phrases. */
+/** Tags (from `candidates`) that appear in `text`, in any of the ways people write them. */
+export function detectTags(text, candidates) {
+  const hay = String(text ?? '').toUpperCase();
+  return candidates.filter((tag) => tagPattern(tag)?.test(hay));
+}
+
+/**
+ * Built-in synonyms for guarded actions. A decision that guards one phrase in a group is triggered by any
+ * phrase in it. Fixed and listed here, so every match stays explainable: no AI decides.
+ */
+export const GUARD_SYNONYMS = [
+  ['shut down', 'shutdown', 'turn off', 'switch off', 'power off', 'power down', 'de-energize', 'kill power'],
+  ['isolate', 'isolation', 'lock out', 'lockout', 'tag out', 'loto'],
+  ['out of service', 'offline', 'take offline'],
+  ['drain', 'drain down'],
+  ['replace', 'replacement', 'swap out', 'change out'],
+];
+const PARTICLES = new Set(['down', 'off', 'out', 'up']);
+
+/** Regex source for one word and its inflections (shut → shuts, shutting; isolate → isolated, isolating). */
+function wordForms(word) {
+  const w = word.toLowerCase();
+  let forms;
+  if (w.endsWith('e')) forms = [w, `${w}s`, `${w}d`, `${w.slice(0, -1)}ing`];
+  else {
+    const last = w.at(-1);
+    forms = [w, `${w}s`, `${w}es`, `${w}ed`, `${w}ing`];
+    if (/[^aeiou][aeiou][bdgklmnprt]$/.test(w)) forms.push(`${w}${last}ing`, `${w}${last}ed`);
+  }
+  return `(?:${forms.map((f) => escapeRe(f).replace(/-/g, '[-\\s]?').replace(/iz/g, 'i[sz]')).join('|')})`;
+}
+
+/** Regex for a phrase: the first word inflected; a phrasal verb may have up to 3 words in between ("shut AHU-1 down"). */
+function phrasePattern(phrase) {
+  const words = phrase.toLowerCase().trim().split(/\s+/);
+  let body = wordForms(words[0]);
+  if (words.length > 1) {
+    const rest = words.slice(1).map((w) => escapeRe(w).replace(/-/g, '[-\\s]?')).join('\\s+');
+    const gap = words.length === 2 && PARTICLES.has(words[1]) ? '(?:\\s+\\S+){0,3}?\\s+' : '\\s+';
+    body += gap + rest;
+  }
+  return new RegExp(`(?:^|[^a-z0-9])(${body})(?=[^a-z0-9]|$)`, 'i');
+}
+
+const phrasesFor = (guard) => GUARD_SYNONYMS.find((g) => g.includes(guard)) ?? [guard];
+
+/** Each guard the text triggers, with the words the text actually used ("Turn off" for guard "shut down"). */
+export function guardPhrases(text, guards) {
+  const hay = String(text ?? '');
+  const out = [];
+  for (const guard of guards) {
+    const g = String(guard).toLowerCase().trim();
+    for (const phrase of [g, ...phrasesFor(g).filter((p) => p !== g)]) {
+      const m = phrasePattern(phrase).exec(hay);
+      if (m) {
+        // Synonymous guards of one decision ("shut down", "shutdown") report the same words once.
+        const words = m[1].replace(/\s+/g, ' ');
+        if (!out.some((o) => o.text.toLowerCase() === words.toLowerCase())) out.push({ guard, text: words });
+        break;
+      }
+    }
+  }
+  return out;
+}
+
+/** Guarded action phrases found in `text` (as the decision's own guard names). */
 export function detectGuards(text, guards) {
-  const hay = String(text ?? '').toLowerCase();
-  return guards.filter((g) => new RegExp(`(^|[^a-z0-9])${escapeRe(g)}([^a-z0-9]|$)`).test(hay));
+  return guardPhrases(text, guards).map((p) => p.guard);
 }
 
 /** Pure decision logic, unit-testable: which decisions conflict, which are acknowledged. */
@@ -41,15 +112,30 @@ export function evaluate({ text, manualTags, decisions, resolutions }) {
   for (const d of standing) {
     const matched = d.equipment.filter((t) => touched.includes(t));
     if (!matched.length) continue;
-    const guardsMatched = d.guards.length ? detectGuards(text, d.guards) : [];
+    const phrasesMatched = d.guards.length ? guardPhrases(text, d.guards) : [];
+    const guardsMatched = phrasesMatched.map((p) => p.guard);
     if (d.guards.length && !guardsMatched.length) continue;
     const item = {
       decisionId: d.id, siteId: d.siteId, statement: d.statement, reason: d.reason, equipment: d.equipment,
-      matched, guardsMatched, decidedBy: d.decidedBy, decidedAt: d.decidedAt, pin: d.pin ?? null,
+      matched, guardsMatched, phrasesMatched, decidedBy: d.decidedBy, decidedAt: d.decidedAt, pin: d.pin ?? null,
     };
     const res = resolutions[d.id];
     if (res?.type === 'reaffirm') acknowledged.push({ ...item, resolution: res });
     else conflicts.push(item);
   }
   return { touched, conflicts, acknowledged };
+}
+
+/**
+ * Does this work order (a Jira search result with fields summary/description and the Walkdown properties)
+ * touch any of `tags`: by its text, its hand-set equipment, or what its last check found?
+ * Used to find the open work orders to re-check when a decision changes.
+ */
+export function touchesAny(issue, tags) {
+  const want = tags.map(normaliseTag);
+  const text = `${issue.fields?.summary ?? ''}\n${adfText(issue.fields?.description)}`;
+  if (detectTags(text, want).length) return true;
+  const props = issue.properties ?? {};
+  const listed = [...(props['walkdown.equipment']?.tags ?? []), ...(props['walkdown.check']?.touched ?? [])].map(normaliseTag);
+  return listed.some((t) => want.includes(t));
 }

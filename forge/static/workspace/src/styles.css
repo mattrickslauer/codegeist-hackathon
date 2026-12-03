@@ -95,6 +95,7 @@ button { font: inherit; }
 .banner-error { background: var(--ds-background-danger, #ffeceb); color: var(--ds-text-danger, #ae2e24); }
 .banner-info { background: var(--ds-background-information, #e9f2ff); color: var(--ds-text, #172b4d); }
 .banner-warning { background: var(--ds-background-warning, #fff7d6); color: var(--ds-text, #172b4d); }
+.banner-success { background: var(--ds-background-success, #dcfff1); color: var(--ds-text-success, #216e4e); }
 .empty { text-align: center; padding: 48px 24px; border: 2px dashed var(--ds-border, #091e4224); border-radius: 8px; }
 .empty h2 { font-size: 20px; margin: 0 0 8px; }
 .spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid var(--ds-border, #091e4224); border-top-color: var(--ds-border-brand, #0c66e4); border-radius: 50%; animation: spin 0.8s linear infinite; vertical-align: middle; }

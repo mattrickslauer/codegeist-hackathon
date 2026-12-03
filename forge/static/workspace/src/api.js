@@ -32,6 +32,8 @@ export const api = {
   listDecisions: (siteId) => invoke('listDecisions', { siteId }),
   createDecision: (input) => invoke('createDecision', input),
   withdrawDecision: (siteId, decisionId) => invoke('withdrawDecision', { siteId, decisionId }),
+  enforcementStatus: (siteId) => invoke('enforcementStatus', { siteId }),
+  enforceInWorkflows: (siteId) => invoke('enforceInWorkflows', { siteId }),
   proposeSupersession: (input) => invoke('proposeSupersession', input),
   approveDecision: (siteId, decisionId) => invoke('approveDecision', { siteId, decisionId }),
   // Work orders

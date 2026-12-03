@@ -193,6 +193,67 @@ function WorkOrdersTab({ site, data }) {
 
 // ---------- Settings tab ----------
 
+/** Is the workflow validator on for this site's space? Shared by the Settings section and the page banner. */
+function useEnforcement(site) {
+  const [status, setStatus] = useState(null); // { state, report, message } | { error }
+  const refresh = useCallback(() => {
+    if (!site.space?.key) { setStatus({ state: 'no-space', report: [] }); return; }
+    api.enforcementStatus(site.id).then(setStatus).catch((e) => setStatus({ error: String(e?.message ?? e) }));
+  }, [site.id, site.space?.key]);
+  useEffect(refresh, [refresh]);
+  return [status, setStatus, refresh];
+}
+
+function EnforcementSection({ site }) {
+  const [status, setStatus] = useEnforcement(site);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  async function turnOn() {
+    setBusy(true);
+    setError(null);
+    try { setStatus(await api.enforceInWorkflows(site.id)); } catch (e) { setError(String(e?.message ?? e)); } finally { setBusy(false); }
+  }
+  const rows = (status?.report ?? []).filter((r) => r.guarded.length || r.already.length || r.skipped);
+  return (
+    <div className="card" style={{ marginBottom: 24 }}>
+      <h3 className="card-title">Enforcement</h3>
+      <p className="subtle">
+        Walkdown flags conflicts on every work order. With enforcement on, a work order with an open conflict also
+        <strong> can't move into a work status</strong> (like <em>In Progress</em>) until someone reaffirms, supersedes or withdraws.
+        It adds Walkdown's check to the transitions below in {site.space ? <strong>{site.space.name || site.space.key}</strong> : 'the linked space'}'s workflows; nothing else changes. Needs a Jira admin.
+      </p>
+      {!status && <Spinner label="Reading the space's workflows…" />}
+      {status?.error && <Banner tone="warning">{status.error}</Banner>}
+      {status?.state === 'no-space' && <Banner tone="warning">Link a Jira space above first.</Banner>}
+      {status?.state === 'unavailable' && <Banner tone="warning">{status.message}</Banner>}
+      {status?.state === 'nothing-to-guard' && <Banner tone="warning">None of this space's workflows has a work status (like “In Progress”) to guard.</Banner>}
+      {status?.state === 'on' && <Banner tone="success">On: work orders with an open conflict can't start.</Banner>}
+      {error && <Banner tone="error">{error}</Banner>}
+      {rows.length > 0 && (
+        <table className="table" style={{ marginTop: 8 }}>
+          <thead><tr><th>Workflow</th><th>Guarded transitions</th></tr></thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.workflow}>
+                <td>{r.workflow}</td>
+                <td>
+                  {[...r.already.map((t) => <div key={t}>✓ {t}</div>), ...r.guarded.map((t) => <div key={t} className="subtle">{status.state === 'on' ? '✓' : '+'} {t}</div>)]}
+                  {r.skipped && <span className="subtlest">Not changed: {r.skipped}</span>}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {status?.state === 'off' && (
+        <div style={{ marginTop: 12 }}>
+          <Button variant="primary" onClick={turnOn} disabled={busy}>{busy ? 'Updating workflows…' : 'Block conflicting work from starting'}</Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function ScansSection({ site, onSiteChange }) {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState(null);
@@ -273,6 +334,7 @@ function SettingsTab({ site, onSiteChange }) {
   return (
     <div style={{ maxWidth: 900 }}>
       <DetailsSection site={site} onSiteChange={onSiteChange} />
+      <EnforcementSection key={site.space?.key ?? 'none'} site={site} />
       <ScansSection site={site} onSiteChange={onSiteChange} />
       <div className="card">
         <h3 className="card-title">Equipment register</h3>

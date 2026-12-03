@@ -124,7 +124,7 @@ export async function proposeSupersession(input, accountId) {
  */
 export async function approveDecision(input, accountId) {
   const site = await getSite(input?.siteId);
-  const approvers = site.approvers?.length ? site.approvers : [site.createdBy].filter(Boolean);
+  const approvers = siteApprovers(site);
   if (!approvers.includes(accountId)) throw new Error('Only a site approver can approve a supersession');
   const proposal = await getDecision(site.id, input.decisionId);
   if (proposal.status !== 'proposed') throw new Error('This decision is not awaiting approval');
@@ -142,9 +142,24 @@ export async function approveDecision(input, accountId) {
   return { approved, superseded: original, selfApproved: approved.decidedBy === accountId };
 }
 
-export async function withdrawDecision(input) {
+/** A site's approvers (defaulting to whoever created the site). */
+export const siteApprovers = (site) => (site.approvers?.length ? site.approvers : [site.createdBy].filter(Boolean));
+
+/**
+ * Withdraw a standing decision, or reject/withdraw a proposal.
+ * Retiring a standing decision is as weighty as superseding it, so only a site approver may do it;
+ * a proposal can also be withdrawn by the person who proposed it.
+ */
+export async function withdrawDecision(input, accountId) {
   const d = await getDecision(input?.siteId, input?.decisionId);
   if (!['standing', 'proposed'].includes(d.status)) throw new Error('Decision is already closed');
+  const site = await getSite(d.siteId);
+  const mayClose = siteApprovers(site).includes(accountId) || (d.status === 'proposed' && d.decidedBy === accountId);
+  if (!mayClose) {
+    throw new Error(d.status === 'standing'
+      ? 'Only a site approver can withdraw a standing decision. Propose a replacement instead, or ask an approver.'
+      : 'Only a site approver or the person who proposed it can close this proposal');
+  }
   const updated = { ...d, status: d.status === 'proposed' ? 'rejected' : 'withdrawn' };
   await kvs.set(key(d.siteId, d.id), updated);
   return updated;

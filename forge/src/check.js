@@ -21,6 +21,7 @@ export const EQUIPMENT_PROPERTY = 'walkdown.equipment';
 const CHECK_VERSION = 1;
 
 const resolutionKey = (issueKey, decisionId) => `resolution:${issueKey}:${decisionId}`;
+const notifiedKey = (issueKey, decisionId) => `notified:${issueKey}:${decisionId}`;
 
 async function readJsonOrNull(res) {
   if (res.status === 404) return null;
@@ -93,16 +94,29 @@ export async function checkWorkOrder(issueKey) {
     checkedAt: new Date().toISOString(),
   };
 
-  // Notify once per (work order, decision): new conflicts only.
+  // Notify once per (work order, decision): new conflicts only. Jira often sends "created" and "updated"
+  // for one new work order within milliseconds, so two checks can run at once: each claims the
+  // notification atomically in KVS first, and only the run that wins the claim comments.
   for (const c of conflicts) {
-    if (!value.notified.includes(c.decisionId)) {
+    if (value.notified.includes(c.decisionId)) continue;
+    const claim = notifiedKey(issueKey, c.decisionId);
+    let won = false;
+    try {
+      await kvs.set(claim, { at: new Date().toISOString() }, { keyPolicy: 'FAIL_IF_EXISTS' });
+      won = true;
+    } catch {
+      // Already claimed: another check of this work order has notified (or is notifying) for this decision.
+    }
+    if (won) {
       try {
         await commentNewConflict(issueKey, c);
-        value.notified.push(c.decisionId);
       } catch (err) {
         console.error(`Comment on ${issueKey} failed: ${err.message}`);
+        await kvs.delete(claim).catch(() => {}); // let a later check try again
+        continue;
       }
     }
+    value.notified.push(c.decisionId);
   }
   await setProperty(issueKey, CHECK_PROPERTY, value);
   return value;

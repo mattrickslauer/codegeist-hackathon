@@ -9,6 +9,8 @@ import api, { route } from '@forge/api';
 import { ensureAssetsModel, exbImportPlan, importExbStep, listSiteEquipment, probeAssets } from './assets';
 import { approveDecision, createDecision, getDecision, listDecisions, proposeSupersession, withdrawDecision } from './decisions';
 import { acknowledgeForIssue, checkWorkOrder, reaffirm, setWorkOrderEquipment } from './check';
+import { queueRecheck } from './recheck';
+import { enforceInWorkflows, enforcementStatus } from './workflows';
 import { loadSampleBuilding } from './samples';
 import { spikeAssetsRefs } from './spikes/assetsRefs';
 import { getEquipmentContext } from './actions';
@@ -151,8 +153,16 @@ resolver.define('getSiteEquipment', async ({ payload }) => {
 
 // Decisions.
 resolver.define('listDecisions', ({ payload }) => listDecisions(payload?.siteId));
-resolver.define('createDecision', ({ payload, context }) => createDecision(payload, context.accountId));
-resolver.define('withdrawDecision', ({ payload }) => withdrawDecision(payload));
+resolver.define('createDecision', async ({ payload, context }) => {
+  const decision = await createDecision(payload, context.accountId);
+  await queueRecheck(decision.siteId, decision.equipment, 'decision recorded');
+  return decision;
+});
+resolver.define('withdrawDecision', async ({ payload, context }) => {
+  const withdrawn = await withdrawDecision(payload, context.accountId);
+  if (withdrawn.status === 'withdrawn') await queueRecheck(withdrawn.siteId, withdrawn.equipment, 'decision withdrawn');
+  return withdrawn;
+});
 resolver.define('proposeSupersession', async ({ payload, context }) => {
   if (payload?.issueKey) await assertCanView(payload.issueKey);
   return proposeSupersession(payload, context.accountId);
@@ -165,8 +175,14 @@ resolver.define('approveDecision', async ({ payload, context }) => {
     await acknowledgeForIssue(origin, result.approved.id, context.accountId, 'Approved supersession raised from this work order');
     result.recheck = await checkWorkOrder(origin);
   }
+  // Everything else touching the old or new decision's equipment: blocked by the new one, or released from the old.
+  const tags = [...result.approved.equipment, ...(result.superseded?.equipment ?? [])];
+  await queueRecheck(result.approved.siteId, tags, 'supersession approved');
   return result;
 });
+// Enforcement: the workflow validator on the site's space (asUser; needs a Jira admin).
+resolver.define('enforcementStatus', ({ payload }) => enforcementStatus(payload?.siteId));
+resolver.define('enforceInWorkflows', ({ payload }) => enforceInWorkflows(payload?.siteId));
 resolver.define('loadSampleBuilding', ({ payload, context }) => loadSampleBuilding(payload, context.accountId));
 
 // Work orders (issue panel).
@@ -202,6 +218,9 @@ resolver.define('portalWhoAmI', async ({ context }) => {
 });
 
 export const handler = resolver.getDefinitions();
+
+/** Queue consumer `walkdown-recheck`: re-check work orders after a decision changed (src/recheck.js). */
+export { onRecheck } from './recheck';
 
 /**
  * Product trigger: a work order was created or updated → run the check (asApp).

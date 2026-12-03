@@ -1,5 +1,5 @@
 import { Component, Suspense, lazy, useEffect, useState } from 'react';
-import { view } from '@forge/bridge';
+import { invoke, requestJira, view } from '@forge/bridge';
 import { useRoute } from './router.js';
 import SitesPage from './SitesPage.jsx';
 import SitePage from './SitePage.jsx';
@@ -66,7 +66,13 @@ class ErrorBoundary extends Component {
 /** One bundle, two Jira surfaces: the work-order panel (jira:issuePanel) or the workspace (jira:globalPage). */
 export default function App() {
   const [context, setContext] = useState(null);
-  useEffect(() => { view.getContext().then(setContext).catch(() => setContext({})); }, []);
+  useEffect(() => {
+    view.getContext().then((ctx) => {
+      // Scenario tests (e2e/) call the resolver through this hook. Development environment only: never in production.
+      if (ctx?.environmentType === 'DEVELOPMENT') window.__walkdownTest = { invoke, requestJira, context: ctx };
+      setContext(ctx);
+    }).catch(() => setContext({}));
+  }, []);
   if (!context) return <Spinner label="Loading…" />;
   return (
     <ErrorBoundary>
