@@ -162,7 +162,8 @@ export default function WorkOrderPanel({ issueKey }) {
     <div className="wp">
       <div className={`wp-verdict ${blocked ? 'wp-verdict-blocked' : 'wp-verdict-clear'}`}>
         <div className="wp-verdict-icon" aria-hidden="true">{blocked ? '!' : '✓'}</div>
-        <div style={{ flex: 1 }}>
+        {/* min-width: in Jira's narrow right column, "Checked … · Re-check" wraps below instead of squeezing the title. */}
+        <div style={{ flex: '1 1 200px', minWidth: 200 }}>
           <div className="wp-verdict-title">{blocked ? `Can’t start yet: conflicts with ${n === 1 ? 'a standing decision' : `${n} standing decisions`}` : 'Clear to start'}</div>
           <div className="wp-verdict-sub">
             {blocked

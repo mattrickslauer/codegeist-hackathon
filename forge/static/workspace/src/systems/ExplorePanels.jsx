@@ -13,7 +13,7 @@ import './explore.css';
  */
 
 const STATUS_TEXT = {
-  blocked: 'Blocked work order',
+  blocked: 'Blocked by a work order',
   approval: 'Awaiting approval',
   capacity: 'Near capacity',
   decision: 'Standing decision',

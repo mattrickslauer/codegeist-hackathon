@@ -172,7 +172,7 @@ export function EquipmentTab({ site }) {
       <div className="subtle">
         {eq.source === 'assets'
           ? <>Live from <strong>Jira Assets</strong> (schema <strong>Walkdown</strong>), imported from the building's as-built COBie.</>
-          : <>From the bundled as-built data. Import it into Jira Assets from Diagnostics to manage it there.</>}
+          : <>From the building’s as-built equipment schedule (COBie), bundled with the sample.</>}
       </div>
       <table className="table">
         <thead><tr><th>Tag</th><th>Category</th><th>Level</th><th>Serves</th><th>Manufacturer</th><th>Drawing</th><th>Assets</th></tr></thead>

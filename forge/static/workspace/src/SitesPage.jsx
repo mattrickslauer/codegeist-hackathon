@@ -6,6 +6,8 @@ import './site.css';
 
 /** A real render of the sample building's Building view, shipped with the app (regenerate from the mock preview). */
 const SAMPLE_PREVIEW = './models/exb-preview.jpg';
+/** The sample's own Jira space (src/sampleSetup.js SAMPLE_SPACE). */
+const SAMPLE_SPACE_NAME = 'Walkdown sample – Example Office Building';
 
 /** Prefer a Facilities-style service space for the sample site; otherwise the first service space; otherwise any. */
 function pickSampleSpace(spaces) {
@@ -138,10 +140,10 @@ function FirstRun({ loading, onLoadSample, onCreate }) {
           ))}
         </ol>
         <div className="row">
-          <Button variant="primary" onClick={onLoadSample} disabled={loading}>{loading ? 'Loading the sample building…' : 'Explore the sample building'}</Button>
+          <Button variant="primary" onClick={onLoadSample} disabled={loading}>{loading || 'Explore the sample building'}</Button>
           <Button onClick={onCreate}>Set up your own site</Button>
         </div>
-        <p className="subtlest" style={{ marginTop: 10 }}>The sample is a real, anonymised five-storey office building with 28 pieces of rooftop plant. Its electrical and structural details are illustrative and labelled as such.</p>
+        <p className="subtlest" style={{ marginTop: 10 }}>The sample is a real, anonymised five-storey office building with 28 pieces of rooftop plant. Its electrical and structural details are illustrative and labelled as such. It gets its own Jira space (“{SAMPLE_SPACE_NAME}”) with four sample work orders, so none of your spaces are touched.</p>
       </div>
       <div className="hero-art"><img src={SAMPLE_PREVIEW} alt="The sample building in Walkdown: equipment coloured by status, power runs glowing" /></div>
     </div>
@@ -162,11 +164,18 @@ export default function SitesPage() {
 
   const spacesByKey = Object.fromEntries(spaces.map((s) => [s.key, s]));
 
+  /** One click, four steps (each its own call, so none nears the time limit). Enforcement failing isn't fatal. */
   async function loadSample() {
-    setLoadingSample(true);
     setError(null);
     try {
-      const { site } = await api.loadSampleBuilding(pickSampleSpace(spaces));
+      setLoadingSample('Creating the sample space…');
+      const { space } = await api.ensureSampleSpace();
+      setLoadingSample('Recording the building’s standing decisions…');
+      const { site } = await api.loadSampleBuilding(space);
+      setLoadingSample('Filing sample work orders…');
+      await api.seedSampleWorkOrders(site.id);
+      setLoadingSample('Turning on enforcement…');
+      await api.enforceInWorkflows(site.id).catch((err) => console.warn('enforcement', err)); // Settings shows its state
       navigate(`/sites/${encodeURIComponent(site.id)}`);
     } catch (err) {
       setError(String(err?.message ?? err));
@@ -183,7 +192,7 @@ export default function SitesPage() {
         </div>
         {sites?.length > 0 && (
           <div className="row">
-            {!sites.some(isSample) && <Button onClick={loadSample} disabled={loadingSample}>{loadingSample ? 'Loading…' : 'Add the sample building'}</Button>}
+            {!sites.some(isSample) && <Button onClick={loadSample} disabled={Boolean(loadingSample)}>{loadingSample || 'Add the sample building'}</Button>}
             <Button variant="primary" onClick={() => setCreating(true)}>New site</Button>
           </div>
         )}

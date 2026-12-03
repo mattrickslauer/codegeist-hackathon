@@ -11,6 +11,7 @@ import { approveDecision, createDecision, getDecision, listDecisions, proposeSup
 import { acknowledgeForIssue, checkWorkOrder, reaffirm, setWorkOrderEquipment } from './check';
 import { queueRecheck } from './recheck';
 import { enforceInWorkflows, enforcementStatus } from './workflows';
+import { ensureSampleSpace, seedSampleWorkOrders } from './sampleSetup';
 import { loadSampleBuilding } from './samples';
 import { spikeAssetsRefs } from './spikes/assetsRefs';
 import { getEquipmentContext } from './actions';
@@ -183,6 +184,9 @@ resolver.define('approveDecision', async ({ payload, context }) => {
 // Enforcement: the workflow validator on the site's space (asUser; needs a Jira admin).
 resolver.define('enforcementStatus', ({ payload }) => enforcementStatus(payload?.siteId));
 resolver.define('enforceInWorkflows', ({ payload }) => enforceInWorkflows(payload?.siteId));
+// One-click sample (asUser): its own space, then the building (below), then work orders.
+resolver.define('ensureSampleSpace', ({ context }) => ensureSampleSpace(context.accountId));
+resolver.define('seedSampleWorkOrders', ({ payload }) => seedSampleWorkOrders(payload?.siteId));
 resolver.define('loadSampleBuilding', ({ payload, context }) => loadSampleBuilding(payload, context.accountId));
 
 // Work orders (issue panel).
@@ -218,6 +222,29 @@ resolver.define('portalWhoAmI', async ({ context }) => {
 });
 
 export const handler = resolver.getDefinitions();
+
+/**
+ * dynamicProperties of the issue context module: the lozenge next to "Walkdown" on every work order.
+ * Reads the check the trigger wrote (asApp); no lozenge for work orders no site guards.
+ */
+export async function contextStatus(payload) {
+  const issueKey = payload?.extension?.issue?.key ?? payload?.issue?.key;
+  const base = { label: 'Walkdown' };
+  if (!issueKey) return base;
+  try {
+    const res = await api.asApp().requestJira(route`/rest/api/3/issue/${issueKey}/properties/walkdown.check`);
+    if (!res.ok) return base;
+    const check = (await res.json()).value;
+    if (check?.status === 'conflict') {
+      const n = check.conflicts?.length ?? 1;
+      return { ...base, status: { type: 'lozenge', value: { label: n > 1 ? `Can't start · ${n} decisions` : "Can't start", type: 'removed' } } };
+    }
+    if (check?.status === 'clear') return { ...base, status: { type: 'lozenge', value: { label: 'Clear to start', type: 'success' } } };
+  } catch (err) {
+    console.error(`contextStatus ${issueKey}: ${err.message}`);
+  }
+  return base;
+}
 
 /** Queue consumer `walkdown-recheck`: re-check work orders after a decision changed (src/recheck.js). */
 export { onRecheck } from './recheck';

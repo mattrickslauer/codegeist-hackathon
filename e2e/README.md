@@ -29,7 +29,11 @@ The suite creates space **WDT** (*Walkdown Test – Riverside Clinic*) the first
 
 Environment: `WALKDOWN_SITE`, `WALKDOWN_ENV_ID` (default: development), `WALKDOWN_CDP` (default `http://127.0.0.1:9333`), `WALKDOWN_TEST_SPACE` (default `WDT`).
 
+## The judge's path
+`node judge-path.mjs [--keep]` runs **Explore the sample building** exactly as the button does: its own space (`WKD`), the sample building's decisions, four sample work orders, enforcement. Then it checks three are blocked, one is clear, a blocked one can't *Start*, and Settings shows enforcement On. It deletes its sample site afterwards unless `--keep`. 10/10 as of v7.1 (about 12 s from click to ready).
+
 ## Tools
+- `shot.mjs <path> <out.png> [waitMs] [--click "Text" waitMs]`: screenshot a Jira page or the app (clicks inside app iframes too). `SHOT_HEIGHT` sets the viewport height.
 - `inspect-workflow.mjs <SPACE>`: a space's workflows, transitions into work statuses and their validators.
 - `try-enforce.mjs <SPACE> [--apply]`: the app's enforcement planner against a space; dry-run validation by default.
 - `probe.mjs`: is the browser logged in; lists spaces and issue types.

@@ -14,6 +14,17 @@ modules:
         function: resolver
       title: Walkdown
       icon: resource:workspace;walkdown-icon.svg
+  # Always visible on the work order (right-hand column): a "Can't start" / "Clear to start" lozenge from the
+  # work order's check, expanding to the same Walkdown panel. The issue panel above only shows once added by hand.
+  jira:issueContext:
+    - key: walkdown-work-order-context
+      resource: workspace
+      resolver:
+        function: resolver
+      title: Walkdown
+      label: Decision check
+      dynamicProperties:
+        function: context-status
   # Run the check whenever a work order is created or edited. ignoreSelf: our own property/comment writes don't re-trigger.
   trigger:
     - key: walkdown-work-order-trigger
@@ -23,15 +34,6 @@ modules:
         - avi:jira:updated:issue
       filter:
         ignoreSelf: true
-  # Contractor closeout in the JSM customer portal (spike 8: identity + original photo round trip).
-  jiraServiceManagement:portalRequestDetail:
-    - key: walkdown-portal-closeout
-      title: Walkdown
-      resource: workspace
-      resolver:
-        function: resolver
-      unlicensedAccess:
-        - customer
   # Rovo agent (spike 9): answers questions about a building's equipment from Walkdown's data only.
   rovo:agent:
     - key: walkdown-agent
@@ -92,6 +94,8 @@ modules:
       queue: walkdown-recheck
       function: recheck
   function:
+    - key: context-status
+      handler: index.contextStatus
     - key: recheck
       handler: index.onRecheck
       timeoutSeconds: 300

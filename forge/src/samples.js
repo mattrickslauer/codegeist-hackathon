@@ -39,7 +39,7 @@ export async function loadSampleBuilding(input, accountId) {
   const site = await createSite(
     {
       name: seed.building.name,
-      description: 'Anonymised 5-storey office building with a parking structure. Equipment from its as-built COBie, kept in Jira Assets.',
+      description: 'Anonymised 5-storey office building with a parking structure. Equipment from its as-built COBie schedule.',
       space: input?.space ?? null,
       equipmentSource: { kind: 'assets', siteName: seed.building.name },
       model: { kind: 'bundled', path: 'models/exb.glb' },

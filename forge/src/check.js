@@ -54,7 +54,7 @@ async function commentNewConflict(issueKey, conflict) {
   if (conflict.decidedBy) {
     content.push({ type: 'text', text: ' (decided by ' }, { type: 'mention', attrs: { id: conflict.decidedBy } }, { type: 'text', text: ')' });
   }
-  content.push({ type: 'text', text: `. Equipment: ${conflict.matched.join(', ')}. It can't start until someone reaffirms, supersedes or withdraws it in the Walkdown panel.` });
+  content.push({ type: 'text', text: `. Equipment: ${conflict.matched.join(', ')}. It can't start until someone reaffirms, supersedes or withdraws it: open the Walkdown section on this work order.` });
   await api.asApp().requestJira(route`/rest/api/3/issue/${issueKey}/comment`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ body: { type: 'doc', version: 1, content: [{ type: 'paragraph', content }] } }),

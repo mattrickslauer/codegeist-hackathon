@@ -46,15 +46,28 @@ export async function affectedWorkOrders(site, tags) {
   return keys;
 }
 
-/** Queue re-checks for a site's open work orders touching `tags`. Never throws: the decision change already happened. */
+/** Jira's search index lags new work orders by a few seconds, so a second search runs this much later. */
+const SWEEP_DELAY_SECONDS = 30;
+
+async function pushKeys(keys, reason) {
+  const events = [];
+  for (let i = 0; i < keys.length; i += KEYS_PER_EVENT) events.push({ body: { keys: keys.slice(i, i + KEYS_PER_EVENT), reason } });
+  for (let i = 0; i < events.length; i += EVENTS_PER_PUSH) await queue.push(events.slice(i, i + EVENTS_PER_PUSH));
+}
+
+/**
+ * Queue re-checks for a site's open work orders touching `tags`, now and again in 30 s: a work order filed
+ * seconds before the decision changed isn't in Jira's search yet (seen in e2e: found 0, 2 s after creation).
+ * Re-checking twice is harmless: the check is idempotent and notifications are claimed once.
+ * Never throws: the decision change already happened.
+ */
 export async function queueRecheck(siteId, tags, reason) {
   try {
     const site = await getSite(siteId);
     const keys = await affectedWorkOrders(site, tags);
-    const events = [];
-    for (let i = 0; i < keys.length; i += KEYS_PER_EVENT) events.push({ body: { keys: keys.slice(i, i + KEYS_PER_EVENT), reason } });
-    for (let i = 0; i < events.length; i += EVENTS_PER_PUSH) await queue.push(events.slice(i, i + EVENTS_PER_PUSH));
-    console.log(`recheck (${reason}): ${keys.length} open work order(s) in ${site.space?.key ?? 'no space'} queued`);
+    await pushKeys(keys, reason);
+    await queue.push({ body: { sweep: { siteId, tags }, reason: `${reason}, second pass` }, delayInSeconds: SWEEP_DELAY_SECONDS });
+    console.log(`recheck (${reason}): ${keys.length} open work order(s) in ${site.space?.key ?? 'no space'} queued, second pass in ${SWEEP_DELAY_SECONDS} s`);
     return { queued: keys.length };
   } catch (err) {
     console.error(`recheck (${reason}) failed: ${err.message}`);
@@ -62,8 +75,19 @@ export async function queueRecheck(siteId, tags, reason) {
   }
 }
 
-/** Queue consumer: check each work order in the batch. */
+/** Queue consumer: check each work order in the batch, or (second pass) search again and queue what it finds. */
 export async function onRecheck(event) {
+  const sweep = event?.body?.sweep;
+  if (sweep) {
+    try {
+      const keys = await affectedWorkOrders(await getSite(sweep.siteId), sweep.tags ?? []);
+      await pushKeys(keys, event.body.reason);
+      console.log(`recheck (${event.body.reason}): ${keys.length} open work order(s) queued`);
+    } catch (err) {
+      console.error(`recheck sweep failed: ${err.message}`);
+    }
+    return;
+  }
   const keys = event?.body?.keys ?? [];
   for (const key of keys) {
     try {

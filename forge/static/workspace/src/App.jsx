@@ -8,9 +8,6 @@ import { Banner, Button, Spinner } from './ui.jsx';
 
 // Developer test panels; loaded only when visited.
 const Diagnostics = lazy(() => import('./Diagnostics.jsx'));
-// JSM portal panel (spike 8); loaded only in the portal.
-const PortalSpike = lazy(() => import('./PortalSpike.jsx'));
-
 /** Workspace (global page): routes between Sites, a Site, and Diagnostics. */
 function Workspace() {
   const route = useRoute();
@@ -63,7 +60,10 @@ class ErrorBoundary extends Component {
   }
 }
 
-/** One bundle, two Jira surfaces: the work-order panel (jira:issuePanel) or the workspace (jira:globalPage). */
+/** The Walkdown panel on a work order: the always-visible context section, or the issue panel once added. */
+const WORK_ORDER_SURFACES = ['jira:issueContext', 'jira:issuePanel'];
+
+/** One bundle: the work-order panel (issue context / issue panel) or the workspace (jira:globalPage). */
 export default function App() {
   const [context, setContext] = useState(null);
   useEffect(() => {
@@ -76,11 +76,9 @@ export default function App() {
   if (!context) return <Spinner label="Loading…" />;
   return (
     <ErrorBoundary>
-      {context.extension?.type === 'jira:issuePanel' && <WorkOrderPanel issueKey={context.extension.issue.key} />}
-      {context.extension?.type === 'jiraServiceManagement:portalRequestDetail' && (
-        <Suspense fallback={<Spinner label="Loading…" />}><PortalSpike context={context} /></Suspense>
-      )}
-      {!['jira:issuePanel', 'jiraServiceManagement:portalRequestDetail'].includes(context.extension?.type) && <Workspace />}
+      {WORK_ORDER_SURFACES.includes(context.extension?.type)
+        ? <WorkOrderPanel issueKey={context.extension.issue.key} />
+        : <Workspace />}
     </ErrorBoundary>
   );
 }
