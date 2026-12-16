@@ -2,15 +2,57 @@ import { useEffect, useState } from 'react';
 import { api } from './api.js';
 import { Lozenge, Spinner } from './ui.jsx';
 
+const PROVENANCE_LABEL = { 'as-built': 'As-built', illustrative: 'Illustrative', 'as-installed': 'As-installed', 'as-entered': 'Entered' };
+const PROVENANCE_HINT = {
+  'as-built': 'From the as-built record',
+  'as-installed': 'Confirmed as installed',
+  'as-entered': 'Entered by a person in Walkdown',
+  illustrative: 'Illustrative value, not from a real record',
+};
+
 /** Provenance tag shown next to every graph fact (docs/ARCHITECTURE.md §6.7). */
 export function ProvenanceTag({ fact }) {
-  if (!fact) return null;
-  const label = { 'as-built': 'As-built', illustrative: 'Illustrative', 'as-installed': 'As-installed' }[fact.provenance] ?? fact.provenance;
+  if (!fact?.provenance) return null;
+  const label = PROVENANCE_LABEL[fact.provenance] ?? fact.provenance;
   const tone = { 'as-built': 'success', 'as-installed': 'info' }[fact.provenance] ?? 'default';
-  return <span title={fact.source}><Lozenge tone={tone}>{label}</Lozenge></span>;
+  return <span title={fact.source || PROVENANCE_HINT[fact.provenance] || ''}><Lozenge tone={tone}>{label}</Lozenge></span>;
 }
 
-const n = (v) => (typeof v === 'number' ? v.toLocaleString() : v);
+/** How much to trust a value, strongest first. A figure derived from two values is only as good as the weaker one. */
+const PROVENANCE_RANK = { 'as-built': 3, 'as-installed': 2, 'as-entered': 1, illustrative: 0 };
+export function weakerProvenance(...facts) {
+  let weakest = null;
+  for (const f of facts) {
+    if (!f?.provenance) return null; // one side has no provenance: don't claim any
+    if (!weakest || (PROVENANCE_RANK[f.provenance] ?? -1) < (PROVENANCE_RANK[weakest.provenance] ?? -1)) weakest = f;
+  }
+  return weakest ? { provenance: weakest.provenance, source: weakest.source } : null;
+}
+
+const finite = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : typeof v === 'string' && v.trim() && Number.isFinite(Number(v)) ? Number(v) : null);
+
+/**
+ * Unit weight against its curb's load limit: { state: 'unknown' } | { state: 'over', overBy } | { state: 'ok', sparePct },
+ * plus `fact` carrying the weaker provenance of the two values.
+ */
+export function curbMargin(weight, limit) {
+  const w = finite(weight?.value);
+  const l = finite(limit?.value);
+  const fact = weakerProvenance(weight, limit);
+  if (w == null || l == null || w <= 0) return { state: 'unknown', fact };
+  if (w > l) return { state: 'over', overBy: w - l, fact };
+  return { state: 'ok', sparePct: Math.round((100 * (l - w)) / w), fact };
+}
+
+/** Panel loading: { state: 'unknown' } when the bus rating is missing, else { state: 'ok', pct }. */
+export function panelLoad(connectedA, busA) {
+  const used = finite(connectedA);
+  const total = finite(busA);
+  if (used == null || total == null || total <= 0) return { state: 'unknown', used, total };
+  return { state: 'ok', used, total, pct: Math.round((100 * used) / total) };
+}
+
+const n = (v) => (typeof v === 'number' ? v.toLocaleString() : v ?? 'unknown');
 
 /** The one fact that matters most for each node type, as [text, fact]. */
 export function keyFact(node) {
@@ -57,7 +99,9 @@ export default function EquipmentGraph({ siteId, tag }) {
   const c = res.context;
   const weight = c.equipment.attrs.weightLb;
   const curb = c.support.find((s) => s.type === 'Curb');
-  const pct = c.panel ? Math.round((100 * c.panel.connectedBreakerA) / c.panel.busA) : null;
+  const load = c.panel ? panelLoad(c.panel.connectedBreakerA, c.panel.busA) : null;
+  const pct = load?.state === 'ok' ? load.pct : null;
+  const margin = weight && curb ? curbMargin(weight, curb.attrs?.loadLimitLb) : null;
 
   return (
     <div className="card" style={{ padding: 12, marginBottom: 16 }}>
@@ -67,8 +111,10 @@ export default function EquipmentGraph({ siteId, tag }) {
       {c.panel && (
         <p className={pct >= 80 ? '' : 'subtle'} style={{ marginBottom: 0 }}>
           {pct >= 80 && <Lozenge tone="danger">Panel near capacity</Lozenge>}{' '}
-          {c.panel.name}: {n(c.panel.connectedBreakerA)} A of breakers on a {n(c.panel.busA)} A bus ({pct}%).
-          Also on it: {c.panel.siblings.join(', ') || 'nothing else'}. <ProvenanceTag fact={{ provenance: c.panel.provenance, source: 'samples/bim/exb/illustrative.json' }} />
+          {pct != null
+            ? <>{c.panel.name}: {n(c.panel.connectedBreakerA)} A of breakers on a {n(c.panel.busA)} A bus ({pct}%).</>
+            : <>{c.panel.name}: {n(c.panel.connectedBreakerA)} A of breakers; bus rating unknown, so its loading can’t be checked.</>}
+          {' '}Also on it: {(c.panel.siblings ?? []).join(', ') || 'nothing else'}. <ProvenanceTag fact={{ provenance: c.panel.provenance }} />
         </p>
       )}
 
@@ -86,9 +132,12 @@ export default function EquipmentGraph({ siteId, tag }) {
         <>
           <h3 className="card-title">Supported by</h3>
           <ul style={{ paddingLeft: 20, margin: 0 }}>{c.support.map((node) => <NodeRow key={node.id} node={node} />)}</ul>
-          {weight && curb && (
-            <p className="subtle" style={{ margin: '4px 0 0' }}>
-              Unit weighs {n(weight.value)} lb <ProvenanceTag fact={weight} />: {Math.round((100 * (curb.attrs.loadLimitLb.value - weight.value)) / weight.value)}% spare on its curb.
+          {margin && (
+            <p className={margin.state === 'over' ? '' : 'subtle'} style={{ margin: '4px 0 0' }}>
+              Unit weighs {n(weight.value)} lb <ProvenanceTag fact={weight} />; curb limit {n(curb.attrs?.loadLimitLb?.value)} lb <ProvenanceTag fact={curb.attrs?.loadLimitLb} />:{' '}
+              {margin.state === 'over' && <><Lozenge tone="danger">Over the curb’s limit</Lozenge> by {n(margin.overBy)} lb <ProvenanceTag fact={margin.fact} /></>}
+              {margin.state === 'ok' && <>{margin.sparePct}% spare on its curb <ProvenanceTag fact={margin.fact} /></>}
+              {margin.state === 'unknown' && <>spare capacity unknown.</>}
             </p>
           )}
         </>

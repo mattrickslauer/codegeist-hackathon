@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from './api.js';
-import { Banner, Button, Dialog, Lozenge, Spinner, formatDate } from './ui.jsx';
+import { Banner, Button, Dialog, Spinner } from './ui.jsx';
 
 export const STATUS = {
   standing: ['success', 'Standing'],
@@ -86,78 +86,6 @@ export function NewDecisionDialog({ site, equipment, pin, initialTags = [], onCl
         <span className="subtlest">A work order on this equipment that mentions one of these is blocked. Leave empty to require review for any work on it.</span>
       </div>
     </Dialog>
-  );
-}
-
-export function DecisionsTab({ site, pendingPin, onPinUsed }) {
-  const [decisions, setDecisions] = useState(null);
-  const [error, setError] = useState(null);
-  const [creating, setCreating] = useState(Boolean(pendingPin));
-  const [busyId, setBusyId] = useState(null);
-  const eq = useSiteEquipment(site.id);
-
-  const load = () => api.listDecisions(site.id).then(setDecisions).catch((err) => setError(String(err?.message ?? err)));
-  useEffect(() => { load(); }, [site.id]);
-
-  async function act(id, fn) {
-    setBusyId(id);
-    setError(null);
-    try { await fn(); await load(); } catch (err) { setError(String(err?.message ?? err)); } finally { setBusyId(null); }
-  }
-
-  const byId = Object.fromEntries((decisions ?? []).map((d) => [d.id, d]));
-  const order = { proposed: 0, standing: 1, superseded: 2, withdrawn: 3, rejected: 4 };
-
-  return (
-    <div className="stack">
-      <div className="row" style={{ justifyContent: 'space-between' }}>
-        <span className="subtle">Standing decisions are enforced on work orders in <strong>{site.space?.name ?? 'the linked space'}</strong>.</span>
-        <Button variant="primary" onClick={() => setCreating(true)}>Record a decision</Button>
-      </div>
-      {error && <Banner tone="error">{error}</Banner>}
-      {decisions === null && !error && <Spinner label="Loading decisions…" />}
-      {decisions?.length === 0 && (
-        <div className="empty"><h2>No decisions yet</h2><p className="subtle">Record what was decided about this place, and which equipment it governs.</p></div>
-      )}
-      {[...(decisions ?? [])].sort((a, b) => order[a.status] - order[b.status]).map((d) => {
-        const [tone, label] = STATUS[d.status] ?? ['default', d.status];
-        const replaces = d.supersedes ? byId[d.supersedes] : null;
-        return (
-          <div key={d.id} className="card">
-            <div className="row" style={{ justifyContent: 'space-between' }}>
-              <Lozenge tone={tone}>{label}</Lozenge>
-              <span className="subtlest">{d.status === 'proposed' ? 'Proposed' : 'Decided'} {formatDate(d.decidedAt)}{d.originIssueKey ? ` · from ${d.originIssueKey}` : ''}</span>
-            </div>
-            <p style={{ fontSize: 15, fontWeight: 600, margin: '8px 0 4px' }}>{d.statement}</p>
-            {d.reason && <p className="subtle" style={{ margin: '0 0 8px' }}>{d.reason}</p>}
-            {replaces && <div className="subtlest">Replaces: "{replaces.statement}"</div>}
-            <div className="subtlest">
-              Equipment: <strong>{d.equipment.join(', ')}</strong> · {d.guards.length ? <>guards: {d.guards.join(', ')}</> : 'any work needs review'}
-              {d.pin && <> · pinned on scan</>}
-            </div>
-            {['standing', 'proposed'].includes(d.status) && (
-              <div className="row" style={{ marginTop: 12 }}>
-                {d.status === 'proposed' && (
-                  <Button variant="primary" disabled={busyId === d.id} onClick={() => act(d.id, () => api.approveDecision(site.id, d.id))}>Approve</Button>
-                )}
-                <Button variant="subtle" disabled={busyId === d.id} onClick={() => act(d.id, () => api.withdrawDecision(site.id, d.id))}>
-                  {d.status === 'proposed' ? 'Reject' : 'Withdraw'}
-                </Button>
-              </div>
-            )}
-          </div>
-        );
-      })}
-      {creating && (
-        <NewDecisionDialog
-          site={site}
-          equipment={eq.equipment}
-          pin={pendingPin}
-          onClose={() => { setCreating(false); onPinUsed?.(); }}
-          onCreated={() => { setCreating(false); onPinUsed?.(); load(); }}
-        />
-      )}
-    </div>
   );
 }
 

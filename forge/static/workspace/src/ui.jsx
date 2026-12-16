@@ -7,6 +7,24 @@ export function Button({ variant = 'default', className = '', ...props }) {
   return <button type="button" className={`${cls} ${className}`} {...props} />;
 }
 
+/** A real <button> that looks like an inline link (keyboard-accessible, unlike <a> without href). */
+const LINK_STYLE = {
+  background: 'none', border: 0, padding: 0, margin: 0, font: 'inherit', cursor: 'pointer',
+  color: 'var(--ds-link, #0c66e4)', textDecoration: 'none',
+};
+export function LinkButton({ style, disabled, ...props }) {
+  return (
+    <button
+      type="button"
+      style={{ ...LINK_STYLE, ...(disabled ? { color: 'var(--ds-text-disabled, #091e424f)', cursor: 'default' } : null), ...style }}
+      disabled={disabled}
+      onMouseEnter={(e) => { if (!disabled) e.currentTarget.style.textDecoration = 'underline'; }}
+      onMouseLeave={(e) => { e.currentTarget.style.textDecoration = 'none'; }}
+      {...props}
+    />
+  );
+}
+
 export function Lozenge({ tone = 'default', children }) {
   const cls = { success: 'lozenge-success', danger: 'lozenge-danger', info: 'lozenge-info', 'bold-danger': 'lozenge-bold-danger' }[tone] ?? '';
   return <span className={`lozenge ${cls}`}>{children}</span>;

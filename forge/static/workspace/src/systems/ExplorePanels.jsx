@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { NODE_TYPES, attrLabel, formatValue, systemOfNode } from '../../../../src/graphSchema.js';
 import { context as equipmentContext, indexGraph } from '../../../../src/graphWalk.js';
-import { keyFact } from '../EquipmentGraph.jsx';
+import { curbMargin, keyFact, panelLoad } from '../EquipmentGraph.jsx';
 import { openInJira } from '../api.js';
 import { ProvenanceChip, SystemDot } from './Inspector.jsx';
 import { STATUS_COLOURS } from './statusColours.js';
@@ -60,14 +60,28 @@ export function AttentionPanel({ attention, standing, onFocusTag, onFocusNode, o
           type="button"
           className={`sx-attn sx-attn-${it.kind}`}
           onClick={() => {
+            // Only move the view to the unit; opening the work order is its own, explicit action below.
             if (it.kind === 'approval') onOpenDecisions?.();
             else if (it.nodeId) onFocusNode(it.nodeId);
             else if (it.tags[0]) onFocusTag(it.tags[0]);
-            if (it.kind === 'blocked') openInJira.workOrder(it.key);
           }}
-          title={it.kind === 'blocked' ? `Open ${it.key} in Jira` : undefined}
+          title={it.kind === 'blocked' && it.tags[0] ? `Show ${it.tags[0]} on the building` : undefined}
         >
-          <span className="sx-attn-kind">{KIND[it.kind].icon} {KIND[it.kind].label}{it.key ? ` · ${it.key}` : ''}</span>
+          <span className="sx-attn-kind">
+            {KIND[it.kind].icon} {KIND[it.kind].label}{it.key ? ` · ${it.key}` : ''}
+            {it.kind === 'blocked' && it.key && (
+              // A span, not a <button>: buttons can't nest. Keyboard-operable like the tag chips below.
+              <span
+                role="link"
+                tabIndex={0}
+                className="sx-chip"
+                style={{ marginLeft: 8 }}
+                title={`Open ${it.key} in Jira`}
+                onClick={(e) => { e.stopPropagation(); openInJira.workOrder(it.key); }}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); openInJira.workOrder(it.key); } }}
+              >Open {it.key} ↗</span>
+            )}
+          </span>
           <span className="sx-attn-title">{it.title}</span>
           {it.detail && <span className="sx-muted sx-small">{it.detail}</span>}
           {it.tags.length > 0 && (
@@ -100,8 +114,22 @@ function ChainStep({ node, onSelect, last, status }) {
   );
 }
 
-function LoadBar({ used, total, provenance }) {
-  const pct = total ? Math.round((100 * used) / total) : 0;
+const lb = (v) => {
+  const x = typeof v === 'number' ? v : Number(v);
+  return v != null && v !== '' && Number.isFinite(x) ? `${x.toLocaleString()} lb` : 'unknown';
+};
+
+function LoadBar({ used: usedA, total: totalA, provenance }) {
+  const load = panelLoad(usedA, totalA);
+  if (load.state === 'unknown') {
+    return (
+      <div className="sx-load">
+        <div className="sx-load-row"><span>Panel load</span><strong>unknown</strong></div>
+        <div className="sx-muted sx-small">{load.used != null ? `${load.used.toLocaleString()} A of breakers; ` : ''}bus rating not recorded yet <ProvenanceChip fact={{ provenance }} /></div>
+      </div>
+    );
+  }
+  const { used, total, pct } = load;
   const tone = pct >= 80 ? 'hot' : pct >= 60 ? 'warm' : 'ok';
   return (
     <div className="sx-load">
@@ -151,6 +179,7 @@ export function NodeCard({ graph, node, status, panelLoad, decisions, orders, on
   const a = node.attrs ?? {};
   const weight = a.weightLb;
   const curb = ctx?.support.find((s) => s.type === 'Curb');
+  const margin = weight && curb ? curbMargin(weight, curb.attrs?.loadLimitLb) : null;
 
   return (
     <div className="sx-card">
@@ -200,11 +229,11 @@ export function NodeCard({ graph, node, status, panelLoad, decisions, orders, on
           <div className="sx-section-title">Power, from the source</div>
           {ctx?.powerChain.length ? (
             <ol className="sx-chain">
-              {ctx.powerChain.map((n, i) => <ChainStep key={n.id} node={n} onSelect={onSelectNode} last={i === ctx.powerChain.length - 1} status={n.type === 'Panel' && ctx.panel && ctx.panel.connectedBreakerA / ctx.panel.busA >= 0.8 ? 'capacity' : null} />)}
+              {ctx.powerChain.map((n, i) => <ChainStep key={n.id} node={n} onSelect={onSelectNode} last={i === ctx.powerChain.length - 1} status={n.type === 'Panel' && ctx.panel && panelLoad(ctx.panel.connectedBreakerA, ctx.panel.busA).pct >= 80 ? 'capacity' : null} />)}
             </ol>
           ) : <div className="sx-empty-note">No electrical supply mapped yet. <a onClick={onEdit}>Map it</a></div>}
           {ctx?.panel && <LoadBar used={ctx.panel.connectedBreakerA} total={ctx.panel.busA} provenance={ctx.panel.provenance} />}
-          {ctx?.panel?.siblings.length > 0 && <div className="sx-muted sx-small" style={{ marginTop: 4 }}>Same panel: {ctx.panel.siblings.join(', ')}</div>}
+          {ctx?.panel?.siblings?.length > 0 && <div className="sx-muted sx-small" style={{ marginTop: 4 }}>Same panel: {ctx.panel.siblings.join(', ')}</div>}
 
           {ctx?.serves.length > 0 && (
             <>
@@ -222,9 +251,15 @@ export function NodeCard({ graph, node, status, panelLoad, decisions, orders, on
           {ctx?.support.length > 0 && (
             <>
               <div className="sx-section-title">Held up by</div>
-              {ctx.support.map((s) => <button key={s.id} type="button" className="sx-link-row" onClick={() => onSelectNode(s.id)}>{s.name} <span className="sx-muted">{keyFact(s)[0]}</span></button>)}
-              {weight && curb?.attrs.loadLimitLb && (
-                <div className="sx-muted sx-small">Unit weighs {Number(weight.value).toLocaleString()} lb <ProvenanceChip fact={weight} />: {Math.round((100 * (curb.attrs.loadLimitLb.value - weight.value)) / weight.value)}% spare on its curb.</div>
+              {ctx.support.map((s) => <button key={s.id} type="button" className="sx-link-row" onClick={() => onSelectNode(s.id)}>{s.name} <span className="sx-muted">{keyFact(s)[0]}</span> <ProvenanceChip fact={keyFact(s)[1]} /></button>)}
+              {margin && (
+                <div className={margin.state === 'over' ? 'sx-warn' : 'sx-muted sx-small'}>
+                  Unit weighs {lb(weight.value)} <ProvenanceChip fact={weight} />; curb limit{' '}
+                  {curb.attrs?.loadLimitLb ? <>{lb(curb.attrs.loadLimitLb.value)} <ProvenanceChip fact={curb.attrs.loadLimitLb} /></> : 'unknown'}:{' '}
+                  {margin.state === 'over' && <><strong>over the curb’s limit</strong> by {lb(margin.overBy)} <ProvenanceChip fact={margin.fact} /></>}
+                  {margin.state === 'ok' && <>{margin.sparePct}% spare <ProvenanceChip fact={margin.fact} /></>}
+                  {margin.state === 'unknown' && <>spare capacity unknown.</>}
+                </div>
               )}
             </>
           )}

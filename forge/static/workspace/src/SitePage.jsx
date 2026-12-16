@@ -1,4 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { view } from '@forge/bridge';
 import {
   api, blockedWorkOrdersJql, downloadScan, listSpaces, listWorkOrders, openInJira, uploadScanToSite,
 } from './api.js';
@@ -41,19 +42,23 @@ function useSiteData(site) {
   const [decisions, setDecisions] = useState(null);
   const [orders, setOrders] = useState(null);
   const [error, setError] = useState(null);
+  const [ordersError, setOrdersError] = useState(null);
   const equipment = useSiteEquipment(site.id);
 
   const reload = useCallback(() => {
     setError(null);
+    setOrdersError(null);
     api.listDecisions(site.id).then(setDecisions).catch((e) => setError(String(e?.message ?? e)));
-    if (site.space) listWorkOrders(site.space.key, 50).then(setOrders).catch(() => setOrders([]));
-    else setOrders([]);
+    // A failed load must not look like "no work orders": keep orders null and say why.
+    if (site.space) {
+      listWorkOrders(site.space.key, 50).then(setOrders).catch((e) => { setOrders(null); setOrdersError(String(e?.message ?? e)); });
+    } else setOrders([]);
   }, [site.id, site.space?.key]);
   useEffect(reload, [reload]);
 
   const derived = useMemo(() => deriveSiteState(decisions, orders), [decisions, orders]);
 
-  return { decisions, orders, equipment, error, reload, ...derived };
+  return { decisions, orders, equipment, error, ordersError, reload, ...derived };
 }
 
 // ---------- Side panel ----------
@@ -86,12 +91,47 @@ function WorkOrderRow({ o }) {
   );
 }
 
+/** Is the signed-in user one of the site's approvers (site.approvers, defaulting to its creator)? null while unknown. */
+function useIsApprover(site) {
+  const [accountId, setAccountId] = useState(undefined);
+  useEffect(() => {
+    let cancelled = false;
+    view.getContext().then((ctx) => !cancelled && setAccountId(ctx?.accountId ?? null)).catch(() => !cancelled && setAccountId(null));
+    return () => { cancelled = true; };
+  }, []);
+  const approvers = site.approvers?.length ? site.approvers : [site.createdBy].filter(Boolean);
+  if (!accountId) return null;
+  return approvers.includes(accountId);
+}
+
+function ApproverNote({ site }) {
+  const isApprover = useIsApprover(site);
+  const others = (site.approvers?.length ?? 0) > 1;
+  let who = "the site's creator";
+  if (isApprover) who = others ? 'you and other site approvers' : 'you';
+  else if (others) who = "the site's approvers";
+  return <p className="subtlest" style={{ margin: '0 0 8px' }}>Approver: {who}. Only an approver can approve a proposal or withdraw a standing decision.</p>;
+}
+
 function Overview({ site, data, onSelectTag, onRecord, onChanged }) {
   const [busy, setBusy] = useState(null);
+  const [actionError, setActionError] = useState(null);
+  const [confirmWithdraw, setConfirmWithdraw] = useState(null); // decision
   const proposed = (data.decisions ?? []).filter((d) => d.status === 'proposed');
-  const act = async (id, fn) => { setBusy(id); try { await fn(); onChanged(); } finally { setBusy(null); } };
+  const act = async (id, fn) => {
+    setBusy(id);
+    setActionError(null);
+    try { await fn(); onChanged(); return true; } catch (e) { setActionError(String(e?.message ?? e)); return false; } finally { setBusy(null); }
+  };
+  const withdraw = async () => {
+    const d = confirmWithdraw;
+    await act(d.id, () => api.withdrawDecision(site.id, d.id));
+    setConfirmWithdraw(null); // on failure the error shows above the list
+  };
   return (
     <div>
+      {actionError && <Banner tone="error">{actionError}</Banner>}
+      {(proposed.length > 0 || data.standing.length > 0) && <ApproverNote site={site} />}
       {proposed.length > 0 && (
         <>
           <h3 className="card-title">Awaiting approval</h3>
@@ -115,9 +155,22 @@ function Overview({ site, data, onSelectTag, onRecord, onChanged }) {
         <h3 className="card-title">Standing decisions</h3>
         <Button variant="primary" onClick={() => onRecord([])}>Record a decision</Button>
       </div>
-      {data.decisions === null && <Spinner label="Loading decisions…" />}
+      {data.decisions === null && !data.error && <Spinner label="Loading decisions…" />}
       {data.standing.length === 0 && data.decisions !== null && <p className="subtle">No decisions yet. Click equipment in the model to record one about it.</p>}
-      {data.standing.map((d) => <DecisionRow key={d.id} d={d} onSelectTag={onSelectTag} />)}
+      {data.standing.map((d) => (
+        <DecisionRow key={d.id} d={d} onSelectTag={onSelectTag} actions={
+          <Button variant="subtle" disabled={busy === d.id} onClick={() => { setActionError(null); setConfirmWithdraw(d); }}>{busy === d.id ? 'Withdrawing…' : 'Withdraw'}</Button>
+        } />
+      ))}
+      {confirmWithdraw && (
+        <Dialog title="Withdraw this decision?" onClose={() => busy !== confirmWithdraw.id && setConfirmWithdraw(null)} footer={<>
+          <Button variant="subtle" disabled={busy === confirmWithdraw.id} onClick={() => setConfirmWithdraw(null)}>Cancel</Button>
+          <Button variant="danger" disabled={busy === confirmWithdraw.id} onClick={withdraw}>{busy === confirmWithdraw.id ? 'Withdrawing…' : 'Withdraw decision'}</Button>
+        </>}>
+          <p style={{ fontWeight: 600 }}>{confirmWithdraw.statement}</p>
+          <p className="subtle">Work orders on {confirmWithdraw.equipment.join(', ') || 'this equipment'} will no longer be checked against it. It stays in the site's history. Only a site approver can withdraw a standing decision.</p>
+        </Dialog>
+      )}
     </div>
   );
 }
@@ -130,7 +183,7 @@ function DecisionsTab({ site, data, onSelectTag, onRecord }) {
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 3fr) minmax(260px, 1fr)', gap: 32, alignItems: 'start' }}>
       <div>
-        {data.error && <Banner tone="error">{data.error}</Banner>}
+        {data.error && <Banner tone="error">Couldn't load decisions: {data.error} <Button variant="subtle" onClick={data.reload}>Retry</Button></Banner>}
         <Overview site={site} data={data} onSelectTag={onSelectTag} onRecord={onRecord} onChanged={data.reload} />
         {history.length > 0 && (
           <details style={{ marginTop: 16 }}>
@@ -164,7 +217,8 @@ function WorkOrdersTab({ site, data }) {
           <Button onClick={() => openInJira.space(site.space.key)}>Open space</Button>
         </div>
       </div>
-      {data.orders === null && <Spinner label="Loading work orders…" />}
+      {data.ordersError && <Banner tone="error">Couldn't load work orders: {data.ordersError} <Button variant="subtle" onClick={data.reload}>Retry</Button></Banner>}
+      {data.orders === null && !data.ordersError && <Spinner label="Loading work orders…" />}
       {data.orders?.length === 0 && <div className="empty"><h2>No open work orders</h2></div>}
       {data.orders?.length > 0 && (
         <table className="table">
@@ -328,7 +382,22 @@ function DetailsSection({ site, onSiteChange }) {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState(null);
   useEffect(() => { listSpaces().then(setSpaces).catch(() => setSpaces([])); }, []);
+
+  async function deleteSite() {
+    if (deleting) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await api.deleteSite(site.id);
+      navigate('/');
+    } catch (e) {
+      setDeleteError(String(e?.message ?? e));
+      setDeleting(false);
+    }
+  }
 
   async function save() {
     setSaving(true);
@@ -361,10 +430,11 @@ function DetailsSection({ site, onSiteChange }) {
         <Button variant="subtle" onClick={() => setConfirmDelete(true)}>Delete site…</Button>
       </div>
       {confirmDelete && (
-        <Dialog title={`Delete ${site.name}?`} onClose={() => setConfirmDelete(false)} footer={<>
-          <Button variant="subtle" onClick={() => setConfirmDelete(false)}>Cancel</Button>
-          <Button variant="danger" onClick={async () => { await api.deleteSite(site.id); navigate('/'); }}>Delete site</Button>
+        <Dialog title={`Delete ${site.name}?`} onClose={() => !deleting && setConfirmDelete(false)} footer={<>
+          <Button variant="subtle" disabled={deleting} onClick={() => setConfirmDelete(false)}>Cancel</Button>
+          <Button variant="danger" disabled={deleting} onClick={deleteSite}>{deleting ? 'Deleting…' : 'Delete site'}</Button>
         </>}>
+          {deleteError && <Banner tone="error">{deleteError}</Banner>}
           <p>This removes the site and stops enforcing its decisions. The Jira space, work orders and Assets records are not affected.</p>
         </Dialog>
       )}
@@ -413,15 +483,17 @@ function BuildingTab({ site, data, initialTag, onRecord, onOpenDecisions }) {
 
 function HeaderStats({ data }) {
   const proposed = (data.decisions ?? []).filter((d) => d.status === 'proposed').length;
+  // Counts that depend on work orders are unknown (not zero) when they failed to load.
+  const wo = (n) => (data.ordersError ? '–' : n);
   const stat = (n, label, tone) => (
     <div className={`hstat ${tone && n ? `hstat-${tone}` : ''}`}><span className="hstat-n">{n}</span><span className="hstat-l">{label}</span></div>
   );
   return (
     <div className="hstats">
-      {stat(data.blockedOrders.length, 'blocked', 'danger')}
+      {stat(wo(data.blockedOrders.length), 'blocked', 'danger')}
       {stat(proposed, 'to approve', 'discovery')}
       {stat(data.standing.length, 'standing decisions')}
-      {stat((data.orders ?? []).length, 'open work orders')}
+      {stat(wo((data.orders ?? []).length), 'open work orders')}
     </div>
   );
 }
@@ -450,6 +522,9 @@ function SiteScreens({ site, setSite, initialTag }) {
           </button>
         ))}
       </div>
+      {data.ordersError && tab !== 'work-orders' && (
+        <Banner tone="warning">Couldn't load this site's work orders, so blocked counts are unknown: {data.ordersError} <Button variant="subtle" onClick={data.reload}>Retry</Button></Banner>
+      )}
       {tab === 'building' && <BuildingTab site={site} data={data} initialTag={buildingTag} onRecord={(tags, pin) => setRecording({ tags, pin })} onOpenDecisions={() => setTab('decisions')} />}
       {tab === 'decisions' && <DecisionsTab site={site} data={data} onSelectTag={showOnBuilding} onRecord={(tags) => setRecording({ tags, pin: null })} />}
       {tab === 'work-orders' && <WorkOrdersTab site={site} data={data} />}

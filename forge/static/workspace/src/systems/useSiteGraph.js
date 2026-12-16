@@ -11,6 +11,7 @@ export function useSiteGraph(siteId) {
   const [server, setServer] = useState(undefined); // undefined = loading, null = no graph yet
   const [local, setLocal] = useState(null);
   const [error, setError] = useState(null);
+  const [loadError, setLoadError] = useState(null); // the graph couldn't be read (distinct from "no graph yet")
   const [saving, setSaving] = useState(false);
   const [canStartFromRegister, setCanStart] = useState(false);
   const queue = useRef(Promise.resolve());
@@ -25,12 +26,19 @@ export function useSiteGraph(siteId) {
 
   const reload = useCallback(() => {
     setError(null);
+    setLoadError(null);
+    if (serverRef.current == null) setServer(undefined); // show "Loading…" again while retrying a failed first load
     return api.getSiteGraph(siteId).then((r) => {
       setCanStart(Boolean(r.canStartFromRegister));
       pending.current = 0;
       adopt(r.graph);
       setLocal(r.graph);
-    }).catch((e) => { setError(String(e?.message ?? e)); setServer(null); });
+    }).catch((e) => {
+      const msg = String(e?.message ?? e);
+      // If a graph is already on screen keep it and show the error; otherwise say the load failed (not "empty").
+      if (serverRef.current) setError(msg);
+      else { setLoadError(msg); setServer(null); }
+    });
   }, [siteId, adopt]);
   useEffect(() => { reload(); }, [reload]);
 
@@ -89,5 +97,5 @@ export function useSiteGraph(siteId) {
   const localRef = useRef(null);
   localRef.current = local;
 
-  return { graph: local, loading: server === undefined, error, setError, saving, edit, undo, reload, start, canStartFromRegister };
+  return { graph: local, loading: server === undefined, error, loadError, setError, saving, edit, undo, reload, start, canStartFromRegister };
 }

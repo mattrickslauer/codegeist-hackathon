@@ -1,12 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { router } from '@forge/bridge';
 import { api } from './api.js';
-import { Banner, Button, Lozenge, Spinner, formatDate } from './ui.jsx';
+import { Banner, Button, LinkButton, Lozenge, Spinner, formatDate } from './ui.jsx';
 import { normaliseCheck } from './siteState.js';
 import './panel.css';
 
 /** Accept a check result from the backend: keep 'unlinked' as-is, normalise everything else. */
 const acceptCheck = (r) => (r?.status === 'unlinked' ? r : normaliseCheck(r));
+
+/** Walkdown's own global page (the site list), not Jira's generic Apps page. */
+const openWalkdown = () => router.navigate({ target: 'module', moduleKey: 'walkdown-workspace' });
 
 const openOnModel = (siteId, tag) => router.navigate({
   target: 'module',
@@ -125,14 +128,25 @@ export default function WorkOrderPanel({ issueKey }) {
   const [check, setCheckRaw] = useState(null);
   const setCheck = (r) => setCheckRaw(acceptCheck(r));
   const [error, setError] = useState(null);
+  const [checking, setChecking] = useState(false);
   const [editingTags, setEditingTags] = useState(false);
   const [tagText, setTagText] = useState('');
+  const latest = useRef(0); // ignore responses for an older issueKey or an older re-check
 
   const load = () => {
+    const call = ++latest.current;
     setError(null);
-    api.checkWorkOrder(issueKey).then(setCheck).catch((err) => setError(String(err?.message ?? err)));
+    setChecking(true);
+    api.checkWorkOrder(issueKey)
+      .then((r) => { if (call === latest.current) setCheck(r); })
+      .catch((err) => { if (call === latest.current) setError(String(err?.message ?? err)); })
+      .finally(() => { if (call === latest.current) setChecking(false); });
   };
-  useEffect(load, [issueKey]);
+  useEffect(() => {
+    setCheckRaw(null);
+    load();
+    return () => { latest.current += 1; };
+  }, [issueKey]);
 
   async function saveTags() {
     try {
@@ -144,14 +158,14 @@ export default function WorkOrderPanel({ issueKey }) {
     }
   }
 
-  if (error) return <div style={{ padding: 8 }}><Banner tone="error">{error}</Banner><Button onClick={load}>Retry</Button></div>;
+  if (error) return <div style={{ padding: 8 }}><Banner tone="error">{error}</Banner><Button onClick={load} disabled={checking}>{checking ? 'Checking…' : 'Retry'}</Button></div>;
   if (!check) return <div style={{ padding: 8 }}><Spinner label="Checking against the site's decisions…" /></div>;
 
   if (check.status === 'unlinked') {
     return (
       <div className="wp-verdict wp-verdict-none">
         <div className="wp-verdict-title">Not linked to a Walkdown site</div>
-        <div>No site guards this space ({check.projectKey}). Link one in <a onClick={() => router.navigate('/jira/apps')}>Walkdown</a> → the site → Settings.</div>
+        <div>No site guards this space ({check.projectKey}). Link one in <LinkButton onClick={openWalkdown}>Walkdown</LinkButton> → the site → Settings.</div>
       </div>
     );
   }
@@ -173,7 +187,7 @@ export default function WorkOrderPanel({ issueKey }) {
                 : check.touched.length ? 'No standing decision governs this equipment for this kind of work.' : 'It doesn’t name any equipment Walkdown knows.'}
           </div>
         </div>
-        <span className="wp-checked">Checked {new Date(check.checkedAt).toLocaleTimeString()} · <a onClick={load}>Re-check</a></span>
+        <span className="wp-checked">Checked {new Date(check.checkedAt).toLocaleTimeString()} · <LinkButton onClick={load} disabled={checking}>{checking ? 'Checking…' : 'Re-check'}</LinkButton></span>
       </div>
 
       <div className="wp-equipment">

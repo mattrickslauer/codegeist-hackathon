@@ -18,7 +18,12 @@ const SystemsScene = lazy(() => import('./SystemsScene.jsx'));
 
 const linkKey = (l) => `${l.from}|${l.type}|${l.to}`;
 const VIEWS = [['3d', '3D'], ['split', 'Split'], ['schematic', 'Schematic'], ['table', 'Table']];
-const isTyping = (e) => ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target?.tagName);
+const isTyping = (e) => {
+  const el = e.target;
+  return ['INPUT', 'TEXTAREA', 'SELECT'].includes(el?.tagName) || Boolean(el?.isContentEditable);
+};
+/** A dialog (record a decision, paste a schedule…) owns the keyboard while it's open. */
+const modalOpen = () => Boolean(document.querySelector('[aria-modal="true"]'));
 
 function Icon({ name }) {
   const d = {
@@ -266,7 +271,14 @@ export default function SystemsWorkspace({ site, source, decisions = [], orders 
   // Keyboard shortcuts.
   useEffect(() => {
     const onKey = (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !isTyping(e)) { e.preventDefault(); sg.undo(); return; }
+      if (modalOpen()) return;
+      // The paste dialog is in-page: Escape closes it, nothing else reaches the map behind it.
+      if (importing) { if (e.key === 'Escape') setImporting(false); return; }
+      // Undo only reverts saved map edits, so it's an edit-mode action (never while just exploring).
+      if ((e.metaKey || e.ctrlKey) && e.key?.toLowerCase() === 'z' && !isTyping(e)) {
+        if (!editing) return;
+        e.preventDefault(); sg.undo(); return;
+      }
       if (e.key === 'Escape') { stopModes(); setPin(null); setWhatif(null); setTraceOn(false); setSearchOpen(false); setImporting(false); return; }
       if (isTyping(e) || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === '/') { e.preventDefault(); searchRef.current?.focus(); setSearchOpen(true); }
@@ -290,6 +302,17 @@ export default function SystemsWorkspace({ site, source, decisions = [], orders 
   });
 
   if (sg.loading) return <div className="sx-root sx-center"><span className="sx-spinner" /> Loading systems…</div>;
+  if (sg.loadError) {
+    // A failed load is not "no map yet": offering "Start mapping" here would invite overwriting a real map.
+    return (
+      <div className="sx-root sx-center" role="alert">
+        <div style={{ textAlign: 'center', maxWidth: 420 }}>
+          <div className="sx-error" style={{ position: 'static', transform: 'none', marginBottom: 12 }}>Couldn’t load this building’s systems map: {sg.loadError}</div>
+          <button type="button" className="sx-btn sx-btn-primary" onClick={sg.reload}>Retry</button>
+        </div>
+      </div>
+    );
+  }
   if (!graph) return <div className="sx-root">{sg.error && <div className="sx-error">{sg.error}</div>}<StartPanel site={site} sg={sg} /></div>;
 
   const q = query.trim().toLowerCase();
