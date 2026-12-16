@@ -8,7 +8,7 @@
  * Components named in a connection that don't exist yet are created, their type guessed from the tag
  * (V-12 → Valve, P-2 → Pump, PNL-H1 → Panel…) unless a type column says otherwise.
  */
-import { LINK_TYPES, NODE_TYPES, SYSTEMS } from './graphSchema.js';
+import { LINK_TYPES, NODE_TYPES, SYSTEMS, normalisePosition } from './graphSchema.js';
 import { newNodeId } from './graphEdit.js';
 
 const norm = (s) => String(s ?? '').trim().toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
@@ -171,7 +171,10 @@ export function importOps(graph, text) {
     const set = {};
     for (const c of valueCols) if (r[c.i]) set[c.attr] = r[c.i];
     const existing = byName.get(name.toLowerCase());
+    // "Closed", "SHUT", "NC", "Off" → the canonical position for the device type, so the impact engine reads it.
+    const positions = (type) => { for (const k of ['position', 'normalPosition']) if (set[k]) set[k] = normalisePosition(type, set[k]); };
     if (existing) {
+      positions(ids.get(existing)?.type);
       if (Object.keys(set).length || system) {
         ops.push({ op: 'updateNode', id: existing, note: 'Imported from a pasted table', set, ...(system && system !== 'other' ? { system } : {}) });
         summary.updated += 1;
@@ -181,7 +184,9 @@ export function importOps(graph, text) {
     const typed = iType >= 0 ? typeFromText(r[iType]) : null;
     if (iType >= 0 && r[iType] && !typed) warnings.push(`Row ${i + 2}: unknown type "${r[iType]}", guessed from the tag.`);
     const id = ensure(name, typed, system);
-    if (Object.keys(set).length) ops[ops.findIndex((o) => o.node?.id === id)].node.attrs = set;
+    const added = ops.find((o) => o.node?.id === id);
+    positions(added?.node.type);
+    if (Object.keys(set).length && added) added.node.attrs = set;
   });
   return { ops, summary, warnings };
 }
