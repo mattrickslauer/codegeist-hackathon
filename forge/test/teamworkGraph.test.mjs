@@ -31,7 +31,7 @@ test('a standing decision maps to a work item with every required field', () => 
   assert.match(o.description, /Why: Only air supply for four floors/);
   assert.match(o.description, /Guards: shut down, isolate\./);
   assert.match(o.description, /Example Office Building \(Jira space WKD\)/);
-  assert.deepEqual(o['atlassian:work-item'], { status: 'Standing', subtype: 'other', workItemProject: { id: '10001', name: 'Walkdown sample' } });
+  assert.deepEqual(o['atlassian:work-item'], { status: 'Standing', subtype: 'OTHER', workItemProject: { id: '10001', name: 'Walkdown sample' } });
   assert.deepEqual(o.permissions, [{ accessControls: [{ principals: [{ type: 'ATLASSIAN_WORKSPACE' }] }] }]);
   assert.deepEqual(o.createdBy, { accountId: 'acc-1' });
   assert.equal(o.associations, undefined, 'no work orders, no associations');

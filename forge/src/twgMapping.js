@@ -43,7 +43,7 @@ export function decisionToObject(decision, site, { links, workOrders = [], now =
   const owners = [...new Set([decision.decidedBy, decision.approvedBy].filter(Boolean))].map((accountId) => ({ accountId }));
 
   const object = {
-    schemaVersion: '1.0',
+    schemaVersion: '2.0', // the ingestion API rejects 1.0 for work items (2026-12-16)
     id: decision.id,
     updateSequenceNumber: now,
     displayName: `${equipment.join(', ')}: ${decision.statement}`.slice(0, 255),
@@ -54,7 +54,8 @@ export function decisionToObject(decision, site, { links, workOrders = [], now =
     permissions: [{ accessControls: [{ principals: [{ type: 'ATLASSIAN_WORKSPACE' }] }] }],
     'atlassian:work-item': {
       status,
-      subtype: 'other',
+      // The SDK's types say lowercase; the ingestion API only accepts uppercase (seen 2026-12-16: "other" → 400).
+      subtype: 'OTHER',
       ...(site.space?.id ? { workItemProject: { id: String(site.space.id), name: site.space.name || site.space.key } } : {}),
     },
   };

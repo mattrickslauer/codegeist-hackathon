@@ -96,7 +96,7 @@ Honest as of this commit. Every ✅ row is exercised by the scenario suite in `e
 | **What if?**: what loses supply if something fails (redundancy and closed valves respected), as an animated wave, and an isolation plan with the standing decisions affected | ✅ deployed. Isolation plans are checks for a licensed professional, not a lockout/tagout procedure |
 | LiDAR scan upload as a site's 3D model | ✅ working |
 | Rovo agent "Walkdown" + `get-equipment-context` action ("What would a contractor need to know before replacing RTU-2?") | ✅ verified in Rovo chat on the dev site (5 of 5 test questions) |
-| Teamwork Graph connector: decisions as graph objects linked to the work orders they block; Settings shows connection and last sync | ◐ built, not yet deployed or verified on a site |
+| Teamwork Graph connector: decisions as graph objects linked to the work orders they block; Settings shows connection and last sync | ✅ connected on the dev site: 12/12 decisions written (2026-12-16); Rovo search visibility being verified |
 | The same action as an MCP tool for external agents | ◐ deployed; not yet verified from an external MCP client |
 | Equipment register mirrored into Jira Assets | ◐ import verified; a developer step, not in the product UI |
 | Public install link | ◐ production must be redeployed with this version before submission |

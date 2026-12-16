@@ -130,7 +130,7 @@ export async function syncToGraph(siteId = null) {
     return { accepted, rejected: rejected.length };
   } catch (err) {
     console.error(`twg: sync failed: ${err.message}`);
-    await setStatus({ lastErrorAt: new Date().toISOString(), error: err.message });
+    await setStatus({ lastErrorAt: new Date().toISOString(), error: err.message.slice(0, 300) });
     return { error: err.message };
   }
 }
