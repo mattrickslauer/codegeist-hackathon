@@ -30,7 +30,9 @@ function useSpaceCounts(spaceKey) {
   return counts;
 }
 
-const isSample = (site) => site.model?.path === 'models/exb.glb' || site.equipmentSource?.siteName === 'Example Office Building';
+const isSample = (site) => site.sample === true || site.model?.path === 'models/exb.glb' || site.equipmentSource?.siteName === 'Example Office Building';
+/** A one-click sample whose setup stopped part-way (its work orders aren't all filed): the button finishes it. */
+const isUnfinishedSample = (site) => site.sample === true && !site.sampleSeededAt;
 const initials = (name) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
 
 function SiteArt({ site, blocked }) {
@@ -156,17 +158,27 @@ export default function SitesPage() {
   const [error, setError] = useState(null);
   const [creating, setCreating] = useState(false);
   const [loadingSample, setLoadingSample] = useState(false);
+  /** The sample loaded but enforcement couldn't be turned on: { siteId, message }. */
+  const [enforcementNotice, setEnforcementNotice] = useState(null);
+
+  const refreshSites = () => api.listSites().then(setSites).catch((err) => setError(String(err?.message ?? err)));
 
   useEffect(() => {
-    api.listSites().then(setSites).catch((err) => setError(String(err?.message ?? err)));
+    refreshSites();
     listSpaces().then(setSpaces).catch(() => setSpaces([]));
   }, []);
 
   const spacesByKey = Object.fromEntries(spaces.map((s) => [s.key, s]));
 
-  /** One click, four steps (each its own call, so none nears the time limit). Enforcement failing isn't fatal. */
+  /**
+   * One click, four steps (each its own call, so none nears the time limit). Every step is idempotent, so
+   * clicking again after a failure finishes the same sample instead of making a second one.
+   * Enforcement failing isn't fatal (work orders are still checked and flagged), but it is said plainly here,
+   * before opening the site, so nobody assumes conflicting work orders are blocked when they aren't.
+   */
   async function loadSample() {
     setError(null);
+    setEnforcementNotice(null);
     try {
       setLoadingSample('Creating the sample space…');
       const { space } = await api.ensureSampleSpace();
@@ -175,13 +187,23 @@ export default function SitesPage() {
       setLoadingSample('Filing sample work orders…');
       await api.seedSampleWorkOrders(site.id);
       setLoadingSample('Turning on enforcement…');
-      await api.enforceInWorkflows(site.id).catch((err) => console.warn('enforcement', err)); // Settings shows its state
+      try {
+        await api.enforceInWorkflows(site.id);
+      } catch (err) {
+        await refreshSites();
+        setEnforcementNotice({ siteId: site.id, message: String(err?.message ?? err) });
+        setLoadingSample(false);
+        return;
+      }
       navigate(`/sites/${encodeURIComponent(site.id)}`);
     } catch (err) {
       setError(String(err?.message ?? err));
       setLoadingSample(false);
+      api.listSites().then(setSites).catch(() => {}); // a half-made sample shows, with "Finish setting up the sample building"
     }
   }
+
+  const unfinished = sites?.some(isUnfinishedSample);
 
   return (
     <div className="page" style={{ maxWidth: 1400 }}>
@@ -192,13 +214,27 @@ export default function SitesPage() {
         </div>
         {sites?.length > 0 && (
           <div className="row">
-            {!sites.some(isSample) && <Button onClick={loadSample} disabled={Boolean(loadingSample)}>{loadingSample || 'Add the sample building'}</Button>}
+            {(unfinished || !sites.some(isSample)) && (
+              <Button onClick={loadSample} disabled={Boolean(loadingSample)}>
+                {loadingSample || (unfinished ? 'Finish setting up the sample building' : 'Add the sample building')}
+              </Button>
+            )}
             <Button variant="primary" onClick={() => setCreating(true)}>New site</Button>
           </div>
         )}
       </div>
 
       {error && <Banner tone="error">{error}</Banner>}
+      {enforcementNotice && (
+        <Banner tone="warning">
+          <strong>The sample building is ready, but enforcement isn’t on:</strong> {enforcementNotice.message}{' '}
+          Work orders that conflict with a decision are still flagged, but Jira won’t stop them from starting.
+          Ask a Jira admin to turn it on in the site’s <strong>Settings → Enforcement</strong>.
+          <div className="row" style={{ marginTop: 8 }}>
+            <Button variant="primary" onClick={() => navigate(`/sites/${encodeURIComponent(enforcementNotice.siteId)}`)}>Open the sample building</Button>
+          </div>
+        </Banner>
+      )}
       {sites === null && !error && <Spinner label="Loading sites…" />}
       {sites?.length === 0 && <FirstRun loading={loadingSample} onLoadSample={loadSample} onCreate={() => setCreating(true)} />}
       {sites?.length > 0 && (

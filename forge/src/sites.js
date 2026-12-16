@@ -85,6 +85,8 @@ export async function createSite(input, accountId) {
     space: spaceLink(input?.space),
     equipmentSource: equipmentSource(input?.equipmentSource),
     model: bundledModel(input?.model),
+    // The one-click sample building (src/samples.js): a retry finds and reuses it instead of making a second.
+    ...(input?.sample === true ? { sample: true } : {}),
     // Who may approve supersessions. Defaults to the creator; managed later in site Details.
     approvers: accountId ? [accountId] : [],
     scans: [],
@@ -102,6 +104,14 @@ export async function updateSite(input) {
   if (input.description !== undefined) site.description = optionalText(input.description, 'Description', MAX_DESCRIPTION);
   if (input.space !== undefined) site.space = spaceLink(input.space);
   site.updatedAt = new Date().toISOString();
+  await kvs.set(`${SITE_PREFIX}${site.id}`, site);
+  return site;
+}
+
+/** The sample's work orders are filed (src/sampleSetup.js): the one-click sample is complete. */
+export async function markSampleSeeded(id, at) {
+  const site = await getSite(id);
+  site.sampleSeededAt = at ?? new Date().toISOString();
   await kvs.set(`${SITE_PREFIX}${site.id}`, site);
   return site;
 }

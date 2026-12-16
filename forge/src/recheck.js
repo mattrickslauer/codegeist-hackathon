@@ -105,3 +105,45 @@ export async function onRecheck(event) {
     }
   }
 }
+
+/** Keys of the work orders in a space that Walkdown has marked blocked (`walkdownStatus = conflict`). */
+export async function blockedWorkOrders(spaceKey) {
+  if (!/^[A-Z][A-Z0-9_]+$/.test(spaceKey ?? '')) return [];
+  const keys = [];
+  let nextPageToken;
+  do {
+    const res = await api.asApp().requestJira(route`/rest/api/3/search/jql`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({
+        jql: `project = "${spaceKey}" AND walkdownStatus = conflict`,
+        fields: ['summary'],
+        maxResults: 100,
+        ...(nextPageToken ? { nextPageToken } : {}),
+      }),
+    });
+    if (!res.ok) throw new Error(`Searching ${spaceKey} failed: ${res.status} ${(await res.text()).slice(0, 200)}`);
+    const page = await res.json();
+    keys.push(...(page.issues ?? []).map((i) => i.key));
+    nextPageToken = page.nextPageToken;
+  } while (nextPageToken && keys.length < MAX_SCANNED);
+  return keys;
+}
+
+/**
+ * A space lost its site (the site was deleted, or relinked to another space): queue a re-check of the work
+ * orders Walkdown blocked there, so each one's `walkdown.check` is cleared (or recomputed against any other
+ * site still linked to that space) and the workflow validator releases it. Never throws.
+ */
+export async function queueSpaceRelease(spaceKey, reason) {
+  if (!spaceKey) return { queued: 0 };
+  try {
+    const keys = await blockedWorkOrders(spaceKey);
+    await pushKeys(keys, reason);
+    console.log(`recheck (${reason}): ${keys.length} blocked work order(s) in ${spaceKey} queued`);
+    return { queued: keys.length };
+  } catch (err) {
+    console.error(`recheck (${reason}) failed: ${err.message}`);
+    return { queued: 0, error: err.message };
+  }
+}

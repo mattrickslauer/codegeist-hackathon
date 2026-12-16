@@ -9,7 +9,7 @@ import api, { route } from '@forge/api';
 import { ensureAssetsModel, exbImportPlan, importExbStep, listSiteEquipment, probeAssets } from './assets';
 import { approveDecision, createDecision, getDecision, listDecisions, proposeSupersession, withdrawDecision } from './decisions';
 import { acknowledgeForIssue, checkWorkOrder, reaffirm, setWorkOrderEquipment } from './check';
-import { queueRecheck } from './recheck';
+import { queueRecheck, queueSpaceRelease } from './recheck';
 import { graphStatus, listConnections, queueGraphSync, removeFromGraph, syncToGraph } from './teamworkGraph';
 import { enforceInWorkflows, enforcementStatus } from './workflows';
 import { ensureSampleSpace, seedSampleWorkOrders } from './sampleSetup';
@@ -110,10 +110,23 @@ resolver.define('getPhotoDownloadUrls', ({ payload }) => signDownloads(PHOTO_PRE
 resolver.define('listSites', () => listSites());
 resolver.define('getSite', ({ payload }) => getSite(payload?.id));
 resolver.define('createSite', ({ payload, context }) => createSite(payload, context.accountId));
-resolver.define('updateSite', ({ payload }) => updateSite(payload));
+resolver.define('updateSite', async ({ payload }) => {
+  const oldKey = (await getSite(payload?.id)).space?.key ?? null;
+  const site = await updateSite(payload);
+  const newKey = site.space?.key ?? null;
+  if (oldKey !== newKey) {
+    // Release what the site blocked in its old space; check the new space's open work orders against its decisions.
+    await queueSpaceRelease(oldKey, `site ${site.id} moved off ${oldKey}`);
+    const tags = (await listDecisions(site.id)).filter((d) => d.status === 'standing').flatMap((d) => d.equipment);
+    if (newKey && tags.length) await queueRecheck(site.id, tags, `site linked to ${newKey}`);
+  }
+  return site;
+});
 resolver.define('deleteSite', async ({ payload }) => {
+  const spaceKey = (await getSite(payload?.id)).space?.key ?? null;
   const decisionIds = (await listConnections()).length ? (await listDecisions(payload?.id)).map((d) => d.id) : [];
   const result = await deleteSite(payload?.id);
+  await queueSpaceRelease(spaceKey, `site ${payload.id} deleted`); // its blocked work orders are released
   await removeFromGraph(decisionIds); // Teamwork Graph: the site's decisions go too (no-op when not connected)
   await deleteGraph(payload.id); // the site's building graph goes with it
   return result;
