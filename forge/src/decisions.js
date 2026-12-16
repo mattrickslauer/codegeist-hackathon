@@ -93,6 +93,7 @@ export async function createDecision(input, accountId, { status = 'standing', su
     createdAt: now,
     approvedBy: null,
     approvedAt: null,
+    updatedAt: now,
   };
   if (!decision.equipment.length) throw new Error('Link at least one piece of equipment (tag) the decision governs');
   await kvs.set(key(decision.siteId, decision.id), decision);
@@ -134,10 +135,10 @@ export async function approveDecision(input, accountId) {
   if (proposal.supersedes) {
     original = await getDecision(site.id, proposal.supersedes);
     if (original.status !== 'standing') throw new Error('The decision being replaced is no longer standing');
-    original = { ...original, status: 'superseded', supersededBy: proposal.id };
+    original = { ...original, status: 'superseded', supersededBy: proposal.id, updatedAt: now };
     await kvs.set(key(site.id, original.id), original);
   }
-  const approved = { ...proposal, status: 'standing', approvedBy: accountId, approvedAt: now, decidedAt: now };
+  const approved = { ...proposal, status: 'standing', approvedBy: accountId, approvedAt: now, decidedAt: now, updatedAt: now };
   await kvs.set(key(site.id, approved.id), approved);
   return { approved, superseded: original, selfApproved: approved.decidedBy === accountId };
 }
@@ -160,7 +161,7 @@ export async function withdrawDecision(input, accountId) {
       ? 'Only a site approver can withdraw a standing decision. Propose a replacement instead, or ask an approver.'
       : 'Only a site approver or the person who proposed it can close this proposal');
   }
-  const updated = { ...d, status: d.status === 'proposed' ? 'rejected' : 'withdrawn' };
+  const updated = { ...d, status: d.status === 'proposed' ? 'rejected' : 'withdrawn', updatedAt: new Date().toISOString() };
   await kvs.set(key(d.siteId, d.id), updated);
   return updated;
 }

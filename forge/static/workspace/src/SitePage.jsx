@@ -254,6 +254,48 @@ function EnforcementSection({ site }) {
   );
 }
 
+/** Teamwork Graph: are decisions flowing into the graph (and so into Rovo Search, Chat and agents)? */
+function TeamworkGraphSection() {
+  const [status, setStatus] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const refresh = useCallback(() => {
+    api.graphStatus().then(setStatus).catch((e) => setStatus({ error: String(e?.message ?? e) }));
+  }, []);
+  useEffect(refresh, [refresh]);
+  async function syncNow() {
+    setBusy(true);
+    try { await api.syncToGraph(); } catch (e) { setStatus({ error: String(e?.message ?? e) }); } finally { setBusy(false); refresh(); }
+  }
+  return (
+    <div className="card" style={{ marginBottom: 24 }}>
+      <h3 className="card-title">Teamwork Graph</h3>
+      <p className="subtle">
+        Walkdown can write every decision into Atlassian's Teamwork Graph, linked to the work orders it blocks, so
+        <strong> Rovo Search, Rovo Chat and Rovo agents</strong> can answer “why can't we shut this down?” without opening Walkdown.
+        Decisions are visible to everyone on the site. An organization admin connects it once: <em>Atlassian Administration →
+        Apps → Sites → this site → Connected apps → Walkdown → Connections → Connect</em>.
+      </p>
+      {!status && <Spinner label="Checking the connection…" />}
+      {status?.error && <Banner tone="warning">{status.error}</Banner>}
+      {status && !status.error && !status.connected && <Banner tone="info">Not connected. Everything else in Walkdown works without it.</Banner>}
+      {status?.connected && (
+        <Banner tone={status.rejected?.length ? 'warning' : 'success'}>
+          Connected.{' '}
+          {status.lastSyncAt
+            ? <>Last sync {formatDate(status.lastSyncAt)}: {status.accepted ?? 0} decision{status.accepted === 1 ? '' : 's'} written{status.rejected?.length ? `, ${status.rejected.length} rejected (${status.rejected[0]})` : ''}.</>
+            : 'First sync is on its way.'}
+          {status.error ? ` Last error: ${status.error}` : ''}
+        </Banner>
+      )}
+      {status?.connected && (
+        <div style={{ marginTop: 12 }}>
+          <Button onClick={syncNow} disabled={busy}>{busy ? 'Syncing…' : 'Sync now'}</Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function ScansSection({ site, onSiteChange }) {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState(null);
@@ -335,6 +377,7 @@ function SettingsTab({ site, onSiteChange }) {
     <div style={{ maxWidth: 900 }}>
       <DetailsSection site={site} onSiteChange={onSiteChange} />
       <EnforcementSection key={site.space?.key ?? 'none'} site={site} />
+      <TeamworkGraphSection />
       <ScansSection site={site} onSiteChange={onSiteChange} />
       <div className="card">
         <h3 className="card-title">Equipment register</h3>

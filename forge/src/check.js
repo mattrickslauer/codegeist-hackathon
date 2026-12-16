@@ -15,6 +15,7 @@ import { kvs } from '@forge/kvs';
 import { listSites } from './sites';
 import { getDecision, listDecisions, normaliseTag } from './decisions';
 import { adfText, evaluate } from './match';
+import { queueGraphSync } from './teamworkGraph';
 
 export const CHECK_PROPERTY = 'walkdown.check';
 export const EQUIPMENT_PROPERTY = 'walkdown.equipment';
@@ -97,6 +98,7 @@ export async function checkWorkOrder(issueKey) {
   // Notify once per (work order, decision): new conflicts only. Jira often sends "created" and "updated"
   // for one new work order within milliseconds, so two checks can run at once: each claims the
   // notification atomically in KVS first, and only the run that wins the claim comments.
+  let newlyNotified = false;
   for (const c of conflicts) {
     if (value.notified.includes(c.decisionId)) continue;
     const claim = notifiedKey(issueKey, c.decisionId);
@@ -117,8 +119,11 @@ export async function checkWorkOrder(issueKey) {
       }
     }
     value.notified.push(c.decisionId);
+    newlyNotified = true;
   }
   await setProperty(issueKey, CHECK_PROPERTY, value);
+  // Teamwork Graph: the decision now blocks one more work order; link it (no-op when not connected).
+  if (newlyNotified) await queueGraphSync(value.siteId, `new conflict on ${issueKey}`, 5);
   return value;
 }
 

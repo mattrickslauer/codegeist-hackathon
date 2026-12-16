@@ -23,6 +23,8 @@ Walkdown is a Forge app for Jira and Jira Service Management. It keeps the decis
 7. **Make your own:** create any work order in the `WKD` space, for example *"Power off RTU1 for a motor check"* or *"Lock out RTU 1 to swap the belts"* (tags as people type them, and actions by their everyday synonyms, still match; *RTU-10* never matches *RTU-1*). It's checked as you save it. Then record a decision of your own (**Decisions → Record a decision**, any tag) and watch open work orders it affects get blocked within a minute, with no edits.
 8. **Your own building:** **Sites → New site**, link any Jira space, and record decisions on your own equipment tags. Optionally map its systems (**Building → Edit systems → Paste** a schedule) or upload a LiDAR scan (GLB) in **Settings**. Turn on enforcement for that space in **Settings → Enforcement** (Jira admin).
 
+9. **Optional: Teamwork Graph.** As an organization admin, open *Atlassian Administration → Apps → Sites → your site → Connected apps → Walkdown → Connections → Connect*. Walkdown writes every decision into Teamwork Graph, linked to the work orders it blocks (**Settings → Teamwork Graph** shows the last sync). Then search Rovo for *RTU-1 shutdown*.
+
 **Ask Rovo** (if Rovo is on for your site): open Rovo chat, pick the **Walkdown** agent, and ask *"What would a contractor need to know before replacing RTU-2 with a larger unit?"*
 
 ---
@@ -70,6 +72,7 @@ Every work order in a linked space has a **Walkdown** section in its right-hand 
 | **Forge** | The whole app: Custom UI (React + three.js), functions, the issue-event trigger, an async-events queue for re-checks, Forge storage (KVS, with atomic writes so a conflict is announced once) and Object Store for scans. No external backend; the app is eligible for *Runs on Atlassian* |
 | **Jira / Jira Service Management** | Work orders; the Walkdown section on every work order (issue context, with a dynamic status lozenge) and issue panel; the workflow validator, attached from the app; the JQL-indexed issue property; comments with mentions; a sample space created on first run |
 | **Rovo** | The **Walkdown** agent and its `get-equipment-context` action, also exposed as an MCP tool (`rovo:mcp`) |
+| **Teamwork Graph** | A connector writes every decision into the graph as a work item linked to the work orders it blocks, so Rovo Search, Rovo Chat and agents can find *what's already been decided*. Optional: an org admin connects it once |
 | **Jira Assets** | Optional mirror of the site's equipment register (schema *Walkdown*: Site → Level → Equipment) |
 
 ---
@@ -93,6 +96,7 @@ Honest as of this commit. Every ✅ row is exercised by the scenario suite in `e
 | **What if?**: what loses supply if something fails (redundancy and closed valves respected), as an animated wave, and an isolation plan with the standing decisions affected | ✅ deployed. Isolation plans are checks for a licensed professional, not a lockout/tagout procedure |
 | LiDAR scan upload as a site's 3D model | ✅ working |
 | Rovo agent "Walkdown" + `get-equipment-context` action ("What would a contractor need to know before replacing RTU-2?") | ✅ verified in Rovo chat on the dev site (5 of 5 test questions) |
+| Teamwork Graph connector: decisions as graph objects linked to the work orders they block; Settings shows connection and last sync | ◐ built, not yet deployed or verified on a site |
 | The same action as an MCP tool for external agents | ◐ deployed; not yet verified from an external MCP client |
 | Equipment register mirrored into Jira Assets | ◐ import verified; a developer step, not in the product UI |
 | Public install link | ◐ production must be redeployed with this version before submission |

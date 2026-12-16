@@ -7,7 +7,7 @@
     "rules": "./scripts/fetch_rules.sh"
   },
   "devDependencies": {
-    "@forge/cli": "15.0.0"
+    "@forge/cli": "16.2.0"
   },
   "engines": {
     "node": ">=20"

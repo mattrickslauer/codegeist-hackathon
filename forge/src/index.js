@@ -10,6 +10,7 @@ import { ensureAssetsModel, exbImportPlan, importExbStep, listSiteEquipment, pro
 import { approveDecision, createDecision, getDecision, listDecisions, proposeSupersession, withdrawDecision } from './decisions';
 import { acknowledgeForIssue, checkWorkOrder, reaffirm, setWorkOrderEquipment } from './check';
 import { queueRecheck } from './recheck';
+import { graphStatus, listConnections, queueGraphSync, removeFromGraph, syncToGraph } from './teamworkGraph';
 import { enforceInWorkflows, enforcementStatus } from './workflows';
 import { ensureSampleSpace, seedSampleWorkOrders } from './sampleSetup';
 import { loadSampleBuilding } from './samples';
@@ -111,7 +112,9 @@ resolver.define('getSite', ({ payload }) => getSite(payload?.id));
 resolver.define('createSite', ({ payload, context }) => createSite(payload, context.accountId));
 resolver.define('updateSite', ({ payload }) => updateSite(payload));
 resolver.define('deleteSite', async ({ payload }) => {
+  const decisionIds = (await listConnections()).length ? (await listDecisions(payload?.id)).map((d) => d.id) : [];
   const result = await deleteSite(payload?.id);
+  await removeFromGraph(decisionIds); // Teamwork Graph: the site's decisions go too (no-op when not connected)
   await deleteGraph(payload.id); // the site's building graph goes with it
   return result;
 });
@@ -157,16 +160,20 @@ resolver.define('listDecisions', ({ payload }) => listDecisions(payload?.siteId)
 resolver.define('createDecision', async ({ payload, context }) => {
   const decision = await createDecision(payload, context.accountId);
   await queueRecheck(decision.siteId, decision.equipment, 'decision recorded');
+  await syncDecisionsSoon(decision.siteId, 'decision recorded');
   return decision;
 });
 resolver.define('withdrawDecision', async ({ payload, context }) => {
   const withdrawn = await withdrawDecision(payload, context.accountId);
   if (withdrawn.status === 'withdrawn') await queueRecheck(withdrawn.siteId, withdrawn.equipment, 'decision withdrawn');
+  await syncDecisionsSoon(withdrawn.siteId, `decision ${withdrawn.status}`);
   return withdrawn;
 });
 resolver.define('proposeSupersession', async ({ payload, context }) => {
   if (payload?.issueKey) await assertCanView(payload.issueKey);
-  return proposeSupersession(payload, context.accountId);
+  const result = await proposeSupersession(payload, context.accountId);
+  await queueGraphSync(result.proposal.siteId, 'supersession proposed');
+  return result;
 });
 resolver.define('approveDecision', async ({ payload, context }) => {
   const result = await approveDecision(payload, context.accountId);
@@ -179,8 +186,12 @@ resolver.define('approveDecision', async ({ payload, context }) => {
   // Everything else touching the old or new decision's equipment: blocked by the new one, or released from the old.
   const tags = [...result.approved.equipment, ...(result.superseded?.equipment ?? [])];
   await queueRecheck(result.approved.siteId, tags, 'supersession approved');
+  await syncDecisionsSoon(result.approved.siteId, 'supersession approved');
   return result;
 });
+// Teamwork Graph connector (src/teamworkGraph.js): status for Settings, and a manual "Sync now".
+resolver.define('graphStatus', () => graphStatus());
+resolver.define('syncToGraph', () => syncToGraph());
 // Enforcement: the workflow validator on the site's space (asUser; needs a Jira admin).
 resolver.define('enforcementStatus', ({ payload }) => enforcementStatus(payload?.siteId));
 resolver.define('enforceInWorkflows', ({ payload }) => enforceInWorkflows(payload?.siteId));
@@ -245,6 +256,18 @@ export async function contextStatus(payload) {
   }
   return base;
 }
+
+/**
+ * After a decision changes: write it to Teamwork Graph now, and again once the re-checks (now and +30 s)
+ * have settled which work orders it blocks. No-op when the graph isn't connected.
+ */
+async function syncDecisionsSoon(siteId, reason) {
+  await queueGraphSync(siteId, reason);
+  await queueGraphSync(siteId, `${reason}, after re-checks`, 60);
+}
+
+/** Teamwork Graph: connection changes and the hourly sync (src/teamworkGraph.js). */
+export { onConnectionChange, onScheduledSync } from './teamworkGraph';
 
 /** Queue consumer `walkdown-recheck`: re-check work orders after a decision changed (src/recheck.js). */
 export { onRecheck } from './recheck';

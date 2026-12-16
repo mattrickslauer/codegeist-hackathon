@@ -93,7 +93,31 @@ modules:
     - key: walkdown-recheck-consumer
       queue: walkdown-recheck
       function: recheck
+  # Teamwork Graph connector: every decision becomes an atlassian:work-item linked to the work orders it
+  # blocks, so Rovo Search, Chat and agents can find "what's already been decided". Inactive until an org admin
+  # connects it (Administration → Apps → Sites → <site> → Connected apps → Walkdown → Connections → Connect).
+  graph:connector:
+    - key: walkdown-decisions-connector
+      name: Walkdown decisions
+      icons:
+        light: resource:workspace;walkdown-icon.svg
+        dark: resource:workspace;walkdown-icon.svg
+      objectTypes:
+        - atlassian:work-item
+      datasource:
+        onConnectionChange:
+          function: twg-connection
+  # Hourly full sync, so the work orders each decision blocks stay current in the graph (no-op when not connected).
+  scheduledTrigger:
+    - key: walkdown-graph-sync
+      function: twg-scheduled-sync
+      interval: hour
   function:
+    - key: twg-connection
+      handler: index.onConnectionChange
+    - key: twg-scheduled-sync
+      handler: index.onScheduledSync
+      timeoutSeconds: 300
     - key: context-status
       handler: index.contextStatus
     - key: recheck
@@ -161,7 +185,20 @@ permissions:
     - read:cmdb-object:jira
     - write:cmdb-object:jira
     - read:cmdb-icon:jira
+    # Teamwork Graph connector: write decisions as objects, read them back, delete a deleted site's decisions.
+    - write:object:jira
+    - read:object:jira
+    - delete:object:jira
 app:
+  # Required for rovo:mcp from 5 Jan 2027 (or deployments are blocked).
+  rovo:
+    tag: walkdown
+    description: Decisions about building equipment, enforced on Jira work orders
+    keywords:
+      - facilities
+      - decisions
+      - work-orders
+      - equipment
   runtime:
     name: nodejs24.x
     memoryMB: 256

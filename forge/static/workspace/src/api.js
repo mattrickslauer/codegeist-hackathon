@@ -36,6 +36,8 @@ export const api = {
   seedSampleWorkOrders: (siteId) => invoke('seedSampleWorkOrders', { siteId }),
   enforcementStatus: (siteId) => invoke('enforcementStatus', { siteId }),
   enforceInWorkflows: (siteId) => invoke('enforceInWorkflows', { siteId }),
+  graphStatus: () => invoke('graphStatus'),
+  syncToGraph: () => invoke('syncToGraph'),
   proposeSupersession: (input) => invoke('proposeSupersession', input),
   approveDecision: (siteId, decisionId) => invoke('approveDecision', { siteId, decisionId }),
   // Work orders

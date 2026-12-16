@@ -12,6 +12,7 @@ import { getSite } from './sites';
 import { normaliseTag } from './decisions';
 import { CHECK_PROPERTY, EQUIPMENT_PROPERTY, checkWorkOrder } from './check';
 import { touchesAny } from './match';
+import { syncToGraph } from './teamworkGraph';
 
 const queue = new Queue({ key: 'walkdown-recheck' });
 const KEYS_PER_EVENT = 20;
@@ -77,6 +78,12 @@ export async function queueRecheck(siteId, tags, reason) {
 
 /** Queue consumer: check each work order in the batch, or (second pass) search again and queue what it finds. */
 export async function onRecheck(event) {
+  const twg = event?.body?.twgSync;
+  if (twg) {
+    const r = await syncToGraph(twg.siteId ?? null);
+    console.log(`twg sync (${event.body.reason}): ${JSON.stringify(r)}`);
+    return;
+  }
   const sweep = event?.body?.sweep;
   if (sweep) {
     try {
