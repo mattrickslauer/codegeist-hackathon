@@ -99,9 +99,14 @@ modules:
   graph:connector:
     - key: walkdown-decisions-connector
       name: Walkdown decisions
+      # Decisions are site-level facility facts, visible to everyone on the site; deletes are propagated.
+      capabilities:
+        replicatesPermissions: false
+        syncFidelity: mirror
+        supportsIncrementalSync: false
       icons:
-        light: resource:workspace;walkdown-icon.svg
-        dark: resource:workspace;walkdown-icon.svg
+        light: https://walkdown.mattrickslauer.com/walkdown-mark.svg
+        dark: https://walkdown.mattrickslauer.com/walkdown-mark.svg
       objectTypes:
         - atlassian:work-item
       datasource:
