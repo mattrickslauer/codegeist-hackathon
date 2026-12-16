@@ -5,7 +5,7 @@
 import { kvs } from '@forge/kvs';
 import bundled from './seed/exb-graph.json';
 import { context, indexGraph } from './graphWalk';
-import { factsOf, graphKey, graphLogKey, isSampleBuilding, siteForAction } from './graphKeys';
+import { contextForAgent, graphKey, graphLogKey, isSampleBuilding, noGraphMessage, siteCandidates, siteLabel, whichSiteError } from './graphKeys';
 import { applyOps, newGraph } from './graphEdit';
 import { listSiteEquipment } from './assets';
 import { listDecisions } from './decisions';
@@ -141,30 +141,39 @@ export async function equipmentContextForSite(siteId, tag) {
 }
 
 /**
+ * Resolve the site an agent question is about: the bundled sample only when there are no Walkdown sites at all;
+ * otherwise one of the user's sites (reading graphs only to break a tie), or an error that says what's missing.
+ */
+async function siteGraphForAction(payload) {
+  const sites = await listSites();
+  if (!sites.length) return { site: null, graph: bundled };
+  const candidates = siteCandidates(sites, payload?.context?.jira?.projectKey, payload?.site);
+  if (candidates.length === 1) {
+    const graph = await ensureGraph(candidates[0]);
+    if (!graph) throw new Error(noGraphMessage(candidates[0]));
+    return { site: candidates[0], graph };
+  }
+  const mapped = [];
+  for (const s of candidates) {
+    const graph = await ensureGraph(s);
+    if (graph) mapped.push({ site: s, graph });
+  }
+  if (mapped.length === 1) return mapped[0];
+  if (!mapped.length) throw new Error(`None of these Walkdown sites has systems mapped yet: ${candidates.map(siteLabel).join(', ')}. Map them in Walkdown → Building → Edit systems, then ask again.`);
+  throw whichSiteError(mapped.map((m) => m.site));
+}
+
+/**
  * For the Rovo action / MCP tool: resolve the site, then return the equipment's context as compact facts.
- * Inputs may be hallucinated; they only select data, never grant access.
+ * Every fact carries a provenance: node facts in `facts`, connections in `via`, derived values (panel load,
+ * sibling lists) the weakest provenance of their inputs. Inputs may be hallucinated; they only select data.
  */
 export async function equipmentContextForAction(payload) {
-  const graphs = new Map();
-  for (const s of await listSites()) {
-    const g = await ensureGraph(s);
-    if (g) graphs.set(s.id, { site: s, graph: g });
-  }
-  const site = siteForAction([...graphs.values()].map((x) => x.site), payload?.context?.jira?.projectKey, payload?.site);
-  const graph = site ? graphs.get(site.id).graph : bundled;
+  const { site, graph } = await siteGraphForAction(payload);
   const c = context(indexGraph(graph), payload?.tag);
-  const tag = c.equipment.name;
   return {
-    site: site ? `${site.name}${site.space?.key ? ` (Jira space ${site.space.key})` : ''}` : `${bundled.building} (bundled sample; not loaded as a site yet)`,
-    note: 'Each fact has a provenance: as-built (from the record drawings; source = sheet), illustrative (sample data written for the demo, NOT the real building), as-installed (from a completed job), or as-entered (typed in by the site team in Walkdown; enteredBy/enteredAt say who and when).',
-    equipment: factsOf(c.equipment),
-    powerChainFromSource: c.powerChain.map(factsOf),
-    panel: c.panel,
-    serves: c.serves.map((n) => n.name),
-    connectedTo: c.connects.map(factsOf),
-    sharesLoopWith: c.loopMembers.map((n) => n.name),
-    supportedBy: c.support.map(factsOf),
-    standingDecisions: await standingDecisions(site?.id, tag),
-    provenanceSummary: c.provenanceSummary,
+    site: site ? `${site.name}${site.space?.key ? ` (Jira space ${site.space.key})` : ''}` : `${bundled.building} (bundled sample; no Walkdown site has been created yet)`,
+    ...contextForAgent(c),
+    standingDecisions: await standingDecisions(site?.id, c.equipment.name),
   };
 }
