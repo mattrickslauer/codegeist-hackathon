@@ -13,8 +13,9 @@
 import api, { route } from '@forge/api';
 import { kvs } from '@forge/kvs';
 import { listSites } from './sites';
-import { getDecision, listDecisions, normaliseTag } from './decisions';
-import { adfText, evaluate } from './match';
+import { getDecision, listDecisions } from './decisions';
+import { adfText, evaluate, unlinkedCheck } from './match';
+import { normaliseTagInput } from './tags';
 import { queueGraphSync } from './teamworkGraph';
 
 export const CHECK_PROPERTY = 'walkdown.check';
@@ -56,22 +57,30 @@ async function commentNewConflict(issueKey, conflict) {
     content.push({ type: 'text', text: ' (decided by ' }, { type: 'mention', attrs: { id: conflict.decidedBy } }, { type: 'text', text: ')' });
   }
   content.push({ type: 'text', text: `. Equipment: ${conflict.matched.join(', ')}. It can't start until someone reaffirms, supersedes or withdraws it: open the Walkdown section on this work order.` });
-  await api.asApp().requestJira(route`/rest/api/3/issue/${issueKey}/comment`, {
+  const res = await api.asApp().requestJira(route`/rest/api/3/issue/${issueKey}/comment`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ body: { type: 'doc', version: 1, content: [{ type: 'paragraph', content }] } }),
   });
+  // A 403/429 must reach the caller's catch, which releases the notification claim so a later check retries.
+  if (!res.ok) throw new Error(`Jira ${res.status}: ${(await res.text()).slice(0, 200)}`);
 }
 
 /**
  * Run the check for one work order and write `walkdown.check`.
- * Returns the written value, or { status: 'unlinked' } when no Walkdown site guards this space.
+ * Returns the written value, or { status: 'unlinked' } when no Walkdown site guards this space. In that
+ * case a previous result (the site was deleted or relinked, or the work order moved space) is overwritten
+ * with a cleared one, so a stale 'conflict' can't keep the workflow validator blocking it.
  */
 export async function checkWorkOrder(issueKey) {
   const issue = await getIssue(issueKey);
   const projectKey = issue.fields.project.key;
   const sites = (await listSites()).filter((s) => s.space?.key === projectKey);
   const previous = issue.properties?.[CHECK_PROPERTY] ?? null;
-  if (!sites.length) return { status: 'unlinked', projectKey };
+  if (!sites.length) {
+    const cleared = unlinkedCheck(previous, new Date().toISOString());
+    if (cleared) await setProperty(issueKey, CHECK_PROPERTY, cleared);
+    return { status: 'unlinked', projectKey };
+  }
 
   const text = `${issue.fields.summary ?? ''}\n${adfText(issue.fields.description)}`;
   const manualTags = issue.properties?.[EQUIPMENT_PROPERTY]?.tags ?? [];
@@ -152,7 +161,7 @@ export async function acknowledgeForIssue(issueKey, decisionId, accountId, reaso
 /** Set the equipment tags a work order touches by hand (in addition to detected tags), then re-check. */
 export async function setWorkOrderEquipment({ issueKey, tags }) {
   await assertCanEdit(issueKey);
-  const list = [...new Set((Array.isArray(tags) ? tags : []).map(normaliseTag).filter(Boolean))].slice(0, 20);
+  const list = [...new Set((Array.isArray(tags) ? tags : []).map(normaliseTagInput).filter(Boolean))].slice(0, 20);
   await setProperty(issueKey, EQUIPMENT_PROPERTY, { tags: list });
   return checkWorkOrder(issueKey);
 }

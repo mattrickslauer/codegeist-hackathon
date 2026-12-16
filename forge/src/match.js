@@ -17,6 +17,17 @@ export function adfText(node) {
   return ['paragraph', 'heading'].includes(node.type) ? children.join('') : children.join('\n');
 }
 
+/**
+ * Canonical identity of a tag, as text matching sees it: letter and digit runs, leading zeros dropped,
+ * joined by "-". "RTU1", "rtu 1", "RTU_01" and "RTU-1" are all "RTU-1"; "RTU-10" and "RTU-1A" stay different.
+ * Used wherever two tags are compared (hand-set equipment vs. a decision's), so they agree with detectTags.
+ */
+export function tagKey(tag) {
+  const tokens = normaliseTag(tag).match(/[A-Z]+|[0-9]+/g);
+  if (!tokens) return normaliseTag(tag);
+  return tokens.map((t) => (/^[0-9]+$/.test(t) ? t.replace(/^0+(?=.)/, '') : t)).join('-');
+}
+
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**
@@ -106,11 +117,15 @@ export function detectGuards(text, guards) {
 export function evaluate({ text, manualTags, decisions, resolutions }) {
   const standing = decisions.filter((d) => d.status === 'standing');
   const candidates = [...new Set(standing.flatMap((d) => d.equipment))];
-  const touched = [...new Set([...detectTags(text, candidates), ...manualTags.map(normaliseTag)])];
+  // A hand-set tag is reported in the decision's own spelling when it names the same unit ("RTU1" → "RTU-1").
+  const byKey = new Map(candidates.map((t) => [tagKey(t), t]));
+  const manual = (manualTags ?? []).map((t) => byKey.get(tagKey(t)) ?? normaliseTag(t)).filter(Boolean);
+  const touched = [...new Set([...detectTags(text, candidates), ...manual])];
+  const touchedKeys = new Set(touched.map(tagKey));
   const conflicts = [];
   const acknowledged = [];
   for (const d of standing) {
-    const matched = d.equipment.filter((t) => touched.includes(t));
+    const matched = d.equipment.filter((t) => touchedKeys.has(tagKey(t)));
     if (!matched.length) continue;
     const phrasesMatched = d.guards.length ? guardPhrases(text, d.guards) : [];
     const guardsMatched = phrasesMatched.map((p) => p.guard);
@@ -136,6 +151,29 @@ export function touchesAny(issue, tags) {
   const text = `${issue.fields?.summary ?? ''}\n${adfText(issue.fields?.description)}`;
   if (detectTags(text, want).length) return true;
   const props = issue.properties ?? {};
-  const listed = [...(props['walkdown.equipment']?.tags ?? []), ...(props['walkdown.check']?.touched ?? [])].map(normaliseTag);
-  return listed.some((t) => want.includes(t));
+  const wantKeys = new Set(want.map(tagKey));
+  const listed = [...(props['walkdown.equipment']?.tags ?? []), ...(props['walkdown.check']?.touched ?? [])];
+  return listed.some((t) => wantKeys.has(tagKey(t)));
+}
+
+/**
+ * The `walkdown.check` value to write when no Walkdown site guards the work order's space any more (its site
+ * was deleted or relinked, or the work order moved space): cleared, same shape as a normal check, so the
+ * workflow validator stops blocking it. Null when there is nothing to clear (never checked, or already cleared).
+ */
+export function unlinkedCheck(previous, checkedAt) {
+  if (!previous || typeof previous !== 'object') return null;
+  if (previous.status === 'clear' && previous.unlinked && !previous.conflicts?.length) return null;
+  return {
+    version: 1,
+    status: 'clear',
+    siteId: null,
+    summary: null,
+    touched: [],
+    conflicts: [],
+    acknowledged: [],
+    notified: Array.isArray(previous.notified) ? previous.notified : [],
+    unlinked: true,
+    checkedAt,
+  };
 }
