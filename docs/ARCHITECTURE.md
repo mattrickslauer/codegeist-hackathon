@@ -2,7 +2,7 @@
 
 > **The one canonical document for Walkdown's architecture and functions.** Update it in the same commit as any change to modules, resolvers, storage, events or data shapes. If the code and this file disagree, fix whichever is wrong. Pitch: `README.md`.
 
-Last updated: 2026-12-03
+Last updated: 2026-12-16
 
 ---
 
@@ -189,6 +189,27 @@ docs/ARCHITECTURE.md        this file
 Egress: none. CSP additions: none (§5.6).
 
 ### 5.6 Gotchas
+- **Audit fixes (2026-12-16): behaviour the rest of this section's tables don't yet spell out.**
+  - **Unlinked work orders are released.** When no site guards a work order's space, `checkWorkOrder` writes a cleared `walkdown.check` (`status: 'clear'`, `siteId: null`, `unlinked: true`, empty lists) over any previous result (`unlinkedCheck` in `match.js`), then returns `{status:'unlinked'}`. `deleteSite`, and `updateSite` when the space changes, call `queueSpaceRelease(oldKey)` (`recheck.js`), which re-checks that space's `walkdownStatus = conflict` work orders.
+  - **Retry-safe sample.** `ensureSampleSpace` tries WKD/WKD2/WKD3 with names "…", "… 2", "… 3". A taken key or name, including a space in the trash, moves on; only 401/403 stops (`src/sampleRules.js`, pure and tested). `loadSampleBuilding` reuses the space's sample site (`site.sample: true`, or the legacy name plus bundled model) and adds only missing decisions. `seedSampleWorkOrders` records progress in `sample-orders-progress:<siteId>` and sets `site.sampleSeededAt`. SitesPage offers "Finish setting up the sample building" and, if enforcement fails, shows the reason instead of navigating away.
+  - **Hand-set tags are canonical.** `tagKey()` (match.js) uses the text-matching rule: RTU1 = RTU-1 = RTU-01, never RTU-10. `walkdown.equipment` stores normalised tags.
+  - **Failed comments are retried.** `commentNewConflict` throws on a non-OK response, so the notify claim is released.
+  - **What-if (`graphImpact.js`).** `impact()` returns `{ failed, lost, unknown, lostByType }`. A closed loop with no outside supply of its kind is its own source while it circulates. `unknown` is the gap between an optimistic run and a pessimistic one, and the UI never presents it as safe. Untyped pipes are grouped by where their flow comes from, so a boiler and a chiller are never spares for each other; this can over-report until systems are set.
+  - **Isolation plans keep the two media apart.** Power is followed only from the target's own feeds and cut only by a breaker, disconnect or transfer switch. Pipes and ducts are cut only by a valve or damper. A path that reaches a source or loops back without a device is reported as unisolated. New field: `possibleSideEffects`.
+  - **Device positions** go through `normalisePosition(type, value)`, which handles case, whitespace and synonyms. "off" means closed for a valve but open for a breaker. It's applied in `blocksFlow` and in schedule import.
+  - **Rovo/MCP action output** is built by the pure `contextForAgent()` (`graphKeys.js`).
+    - Every power-chain hop carries `via: {provenance, source}`.
+    - `panel` has `busA`, `connectedBreakerA` and `loadPercent` as `{value, provenance}`, plus `alsoOnPanel[{name, provenance}]`.
+    - `serves`, `connectedTo` and `supportedBy` carry `via`; `sharesLoopWith` carries `provenance`.
+    - A derived fact takes the weakest provenance of its inputs.
+    - The panel used is the one nearest the equipment, and siblings follow `feeds` down to any depth.
+    - Equipment lookup falls back to node names, and an empty tag gets "Equipment tag is required".
+    - The bundled sample is used only when no Walkdown site exists; a site with no graph gets "has no systems mapped yet".
+  - **UI.**
+    - The site Decisions list can withdraw standing decisions (approvers only); approve, reject and withdraw errors show in a banner.
+    - Ctrl/Cmd+Z and Delete work only in edit mode, and shortcuts are ignored while a dialog is open or while typing.
+    - Load errors show Retry instead of empty states.
+    - Panel and curb cards handle missing ratings and overloads and show provenance chips (including "Entered").
 - **Teamwork Graph work items** (2026-12-16): the live ingestion API wants `schemaVersion: '2.0'` and an UPPERCASE `subtype` (`OTHER`), although `@forge/teamwork-graph` 5.5.0's types say lowercase and the docs' examples use `1.0`. A bad field fails the whole `setObjects` call with a 400, not a per-object rejection.
 - **Never set `"type": "module"` in `forge/package.json`.** Forge's webpack bundler then treats `src/` as strict ESM, which ignores the `__esModule` interop flag. `import Resolver from '@forge/resolver'` returns the module object instead of the class, and the backend fails with `out_namespaceObject is not a constructor` (seen 2026-11-08). The UI (`static/workspace/package.json`) can and does use `"type": "module"`, because Vite handles it.
 
@@ -468,4 +489,5 @@ Exact glyph art, label density rules, and whether `graphlog` moves to Forge SQL 
 | 2026-12-03 | Guard synonyms are a fixed, listed table (`GUARD_SYNONYMS`), not an LLM | Keeps the check deterministic and explainable ("turn off counts as shut down") while catching how people actually write |
 | 2026-12-16 | Teamwork Graph **connector** (decisions in as `atlassian:work-item`), not the read API | The brief calls Teamwork Graph the memory of "what's already been decided"; written-in decisions become findable from Rovo Search, Chat and agents. The read API needs org-admin consent at install and saved queries only. There is no "decision" object type; work-item has the fields that fit. Design: `docs/superpowers/specs/2026-12-16-teamwork-graph-connector-design.md` |
 | 2026-12-16 | `app.rovo` metadata; Forge CLI pinned to 16.2.0 | Required for `rovo:mcp` apps from 5 Jan 2027, or deployments (including fixes during judging) are blocked. CLI 15 rejects the field |
+| 2026-12-16 | Audit fixes limited to what a judge sees or what could state something false (see §5.6 "Audit fixes"); legal, auth hardening and cost items deferred | Demo app, not in production use; the full list is in the git-ignored `docs/research/AUDIT-2026-12-16.md` |
 | 2026-11-13 | The systems workspace is a dark studio surface in both Jira themes | System colours must read as light on the 3D canvas; tools like this are dark by convention. The rest of the app follows ADS tokens |
