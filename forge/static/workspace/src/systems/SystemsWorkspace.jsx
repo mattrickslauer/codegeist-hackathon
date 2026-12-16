@@ -525,12 +525,20 @@ export default function SystemsWorkspace({ site, source, decisions = [], orders 
                 <div>
                   <div className="sx-whatif-title">If {impactData.failed.map((id) => nodes.get(id)?.name).join(' + ')} fails</div>
                   <div className="sx-muted">
-                    {impactData.lost.length <= impactData.failed.length
-                      ? 'Nothing else loses supply: something else still feeds everything downstream.'
-                      : `${impactData.lost.length - impactData.failed.length} components lose supply`}
+                    {impactData.lost.length > impactData.failed.length
+                      ? `${impactData.lost.length - impactData.failed.length} components lose supply`
+                      : (impactData.unknown?.length ?? 0) > 0
+                        ? 'Nothing else certainly loses supply, but the map can’t confirm the rest (see below).'
+                        : 'Nothing else loses supply: something else still feeds everything downstream.'}
                   </div>
                 </div>
               </div>
+              {(impactData.unknown?.length ?? 0) > 0 && (
+                <div className="sx-warn">
+                  {impactData.unknown.length} more may lose supply; the map can’t tell (a closed loop that may or may not keep circulating):{' '}
+                  {impactData.unknown.map((u) => nodes.get(u.id)?.name).join(', ')}
+                </div>
+              )}
               <div className="sx-whatif-stats">
                 {['Equipment', 'ServedArea'].map((t) => <div key={t}><strong>{impactData.lostByType[t] ?? 0}</strong><span>{t === 'Equipment' ? 'units' : 'areas'}</span></div>)}
                 <div><strong>{impactData.lost.filter((l) => NODE_TYPES[nodes.get(l.id)?.type]?.isolation).length}</strong><span>valves &amp; switches</span></div>
@@ -560,6 +568,7 @@ export default function SystemsWorkspace({ site, source, decisions = [], orders 
               {isoData.unisolatedPaths.map((p) => <div key={p.join()} className="sx-warn">No isolation point upstream via {p.join(' → ')}</div>)}
               {isoData.unisolatedDownstream.map((p) => <div key={p.join()} className="sx-warn">Back-flow possible through {p.at(-1)} (fed from elsewhere, no valve before it)</div>)}
               {isoData.sideEffects.length > 0 && <div className="sx-muted sx-small">Also loses supply: {isoData.sideEffects.map((s) => nodes.get(s.id)?.name).join(', ')}</div>}
+              {(isoData.possibleSideEffects?.length ?? 0) > 0 && <div className="sx-warn">May also lose supply (the map can’t tell): {isoData.possibleSideEffects.map((s) => nodes.get(s.id)?.name).join(', ')}</div>}
             </>
           )}
           {affectedDecisions.length > 0 && (

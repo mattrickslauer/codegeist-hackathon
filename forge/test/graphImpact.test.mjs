@@ -108,3 +108,130 @@ test('nothing to close upstream is reported, not hidden', () => {
   assert.deepEqual(p.operate, []);
   assert.deepEqual(p.unisolatedPaths, [['TK-1']]);
 });
+
+const build = (nodes, links, extra = []) => applyOps({ nodes: [], links: [] }, [
+  ...nodes.map(([type, name, attrs]) => ({ op: 'addNode', node: { type, name, ...(attrs ? { attrs } : {}) } })),
+  ...links.map(([from, to, type = 'flowsTo', system]) => ({ op: 'addLink', link: { from, to, type, ...(system ? { system } : {}) } })),
+  ...extra,
+], 'a').graph;
+
+/** A closed chilled-water loop with no external source: chiller → coil → pump → chiller; the coil serves an area. */
+const closedLoop = (system) => build(
+  [['Equipment', 'CH-1'], ['Equipment', 'AHU-1'], ['Pump', 'P-1'], ['ServedArea', 'Lab']],
+  [['equipment:CH-1', 'equipment:AHU-1', 'flowsTo', system], ['equipment:AHU-1', 'pump:P-1', 'flowsTo', system],
+    ['pump:P-1', 'equipment:CH-1', 'flowsTo', system], ['equipment:AHU-1', 'servedarea:Lab', 'serves']],
+);
+
+for (const system of ['chw', undefined]) {
+  test(`closed loop (${system ?? 'untyped'}): failing the chiller loses the rest of the loop and what it serves`, () => {
+    const r = impact(closedLoop(system), ['equipment:CH-1']);
+    const lost = r.lost.map((l) => l.id).sort();
+    assert.deepEqual(lost, ['equipment:AHU-1', 'equipment:CH-1', 'pump:P-1', 'servedarea:Lab']);
+    assert.deepEqual(r.unknown, []);
+  });
+}
+
+test('closed loop: losing the chiller’s power loses the loop too', () => {
+  const g = closedLoop('chw');
+  const withPower = applyOps(g, [
+    { op: 'addNode', node: { type: 'Panel', name: 'PNL-1' } },
+    { op: 'addLink', link: { from: 'panel:PNL-1', to: 'equipment:CH-1', type: 'feeds' } },
+  ], 'a').graph;
+  assert.ok(impact(withPower, ['panel:PNL-1']).lost.some((l) => l.id === 'servedarea:Lab'));
+});
+
+test('closed loop with a redundant pump: one pump failing is reported as unknown, never as safe', () => {
+  const g = build(
+    [['Equipment', 'CH-1'], ['Equipment', 'AHU-1'], ['Pump', 'P-1'], ['Pump', 'P-2']],
+    [['equipment:CH-1', 'equipment:AHU-1', 'flowsTo', 'chw'], ['equipment:AHU-1', 'pump:P-1', 'flowsTo', 'chw'], ['equipment:AHU-1', 'pump:P-2', 'flowsTo', 'chw'],
+      ['pump:P-1', 'equipment:CH-1', 'flowsTo', 'chw'], ['pump:P-2', 'equipment:CH-1', 'flowsTo', 'chw']],
+  );
+  const r = impact(g, ['pump:P-1']);
+  assert.deepEqual(r.lost.map((l) => l.id), ['pump:P-1']);
+  assert.ok(r.unknown.some((u) => u.id === 'equipment:AHU-1'), 'the map can’t tell; say so');
+});
+
+test('isolation: a boiler → coil pipe with no valve is unisolated; the boiler’s breaker is not offered', () => {
+  const g = build(
+    [['Panel', 'PNL-1'], ['Breaker', 'CB-B1', { position: 'closed' }], ['Equipment', 'B-1'], ['Equipment', 'AHU-1']],
+    [['panel:PNL-1', 'breaker:CB-B1', 'feeds'], ['breaker:CB-B1', 'equipment:B-1', 'feeds'], ['equipment:B-1', 'equipment:AHU-1', 'flowsTo', 'hhw']],
+  );
+  const p = isolationPlan(g, 'equipment:AHU-1');
+  assert.deepEqual(p.operate, []);
+  assert.deepEqual(p.unisolatedPaths, [['B-1']]);
+});
+
+test('isolation: the target’s own power chain is still followed to its breaker', () => {
+  const g = build(
+    [['Panel', 'PNL-1'], ['Feeder', 'F-1'], ['Breaker', 'CB-1'], ['Equipment', 'B-1'], ['Valve', 'V-1'], ['Equipment', 'AHU-1']],
+    [['panel:PNL-1', 'breaker:CB-1', 'feeds'], ['breaker:CB-1', 'feeder:F-1', 'feeds'], ['feeder:F-1', 'equipment:AHU-1', 'feeds'],
+      ['equipment:B-1', 'valve:V-1', 'flowsTo', 'hhw'], ['valve:V-1', 'equipment:AHU-1', 'flowsTo', 'hhw']],
+  );
+  const p = isolationPlan(g, 'equipment:AHU-1');
+  assert.deepEqual(p.operate.map((o) => [o.id, o.action]).sort(), [['breaker:CB-1', 'open (off)'], ['valve:V-1', 'close']]);
+  assert.deepEqual(p.unisolatedPaths, []);
+});
+
+test('isolation: a branch that loops back with no valve is reported as unisolated', () => {
+  const g = build(
+    [['Equipment', 'AHU-1'], ['Pump', 'P-1'], ['Equipment', 'CH-1']],
+    [['equipment:CH-1', 'equipment:AHU-1', 'flowsTo', 'chw'], ['equipment:AHU-1', 'pump:P-1', 'flowsTo', 'chw'], ['pump:P-1', 'equipment:CH-1', 'flowsTo', 'chw']],
+  );
+  const p = isolationPlan(g, 'equipment:AHU-1');
+  assert.deepEqual(p.operate, []);
+  assert.deepEqual(p.unisolatedPaths, [['CH-1', 'P-1', 'AHU-1']]);
+  assert.ok(p.unisolatedDownstream.length > 0, 'the loop back is called out downstream too');
+});
+
+test('isolation: a diamond upstream is not mistaken for a loop', () => {
+  const g = build(
+    [['Equipment', 'AHU-1'], ['Junction', 'J-1'], ['Junction', 'J-2'], ['Valve', 'V-1']],
+    [['valve:V-1', 'junction:J-1', 'flowsTo', 'chw'], ['valve:V-1', 'junction:J-2', 'flowsTo', 'chw'],
+      ['junction:J-1', 'equipment:AHU-1', 'flowsTo', 'chw'], ['junction:J-2', 'equipment:AHU-1', 'flowsTo', 'chw']],
+  );
+  const p = isolationPlan(g, 'equipment:AHU-1');
+  assert.deepEqual(p.operate.map((o) => o.id), ['valve:V-1']);
+  assert.deepEqual(p.unisolatedPaths, []);
+});
+
+for (const position of ['Closed', 'CLOSED', ' shut ', 'NC', 'Off']) {
+  test(`a valve with position "${position}" blocks flow`, () => {
+    const g = plant([{ op: 'updateNode', id: 'valve:V-2', set: { position } }]);
+    assert.ok(impact(g, ['pump:P-1']).lost.some((l) => l.id === 'equipment:AHU-1'));
+  });
+}
+
+test('a breaker marked "OFF" or "Tripped" blocks; "On" does not', () => {
+  const g = (position) => build(
+    [['Panel', 'PNL-1'], ['Breaker', 'CB-1', { position }], ['Equipment', 'RTU-1']],
+    [['panel:PNL-1', 'breaker:CB-1', 'feeds'], ['breaker:CB-1', 'equipment:RTU-1', 'feeds']],
+  );
+  assert.deepEqual(impact(g('OFF'), ['panel:PNL-1']).lost.map((l) => l.id), ['panel:PNL-1'], 'already off, not newly lost');
+  assert.deepEqual(impact(g('Tripped'), ['panel:PNL-1']).lost.map((l) => l.id), ['panel:PNL-1']);
+  assert.ok(impact(g('On'), ['panel:PNL-1']).lost.some((l) => l.id === 'equipment:RTU-1'));
+});
+
+test('untyped pipes from a boiler and a chiller are not spares for each other', () => {
+  const g = build(
+    [['Equipment', 'B-1'], ['Equipment', 'CH-1'], ['Equipment', 'AHU-1']],
+    [['equipment:B-1', 'equipment:AHU-1'], ['equipment:CH-1', 'equipment:AHU-1']],
+  );
+  assert.ok(impact(g, ['equipment:B-1']).lost.some((l) => l.id === 'equipment:AHU-1'));
+  assert.ok(impact(g, ['equipment:CH-1']).lost.some((l) => l.id === 'equipment:AHU-1'));
+});
+
+test('untyped parallel pumps from the same plant are still redundant', () => {
+  const g = build(
+    [['Equipment', 'CH-1'], ['Pump', 'P-1'], ['Pump', 'P-2'], ['Equipment', 'AHU-1']],
+    [['equipment:CH-1', 'pump:P-1'], ['equipment:CH-1', 'pump:P-2'], ['pump:P-1', 'equipment:AHU-1'], ['pump:P-2', 'equipment:AHU-1']],
+  );
+  assert.deepEqual(impact(g, ['pump:P-1']).lost.map((l) => l.id), ['pump:P-1']);
+  assert.deepEqual(impact(g, ['pump:P-1']).unknown, []);
+});
+
+test('sample building: the main switchboard takes everything electrical down, nothing unknown', () => {
+  const r = impact(seed, ['switchboard:MSB']);
+  assert.ok(r.lost.length > 100);
+  assert.equal(r.lostByType.ServedArea, 11);
+  assert.deepEqual(r.unknown, []);
+});

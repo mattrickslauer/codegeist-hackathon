@@ -146,10 +146,37 @@ export function attrOptions(type, attr) {
   return A[attr]?.options ?? null;
 }
 
-/** Is this device currently stopping flow (closed valve, open breaker)? */
+/**
+ * Words people type for a position, mapped to the canonical option. Valves/dampers (blocks 'closed') and switches
+ * (blocks 'open') read "off"/"on" differently: an "off" valve is shut, an "off" breaker is open.
+ */
+const POSITION_WORDS = {
+  closed: {
+    closed: ['closed', 'close', 'shut', 'nc', 'normally closed', 'c', 'off', 'isolated'],
+    open: ['open', 'opened', 'no', 'normally open', 'o', 'on'],
+    throttled: ['throttled', 'throttle', 'partly open', 'partially open'],
+  },
+  open: {
+    open: ['open', 'opened', 'off', 'tripped', 'o', 'isolated', 'locked out'],
+    closed: ['closed', 'close', 'on', 'energised', 'energized', 'c', 'nc', 'normally closed'],
+  },
+};
+
+/** A position as typed ("Closed", " SHUT ", "NC", "Off") → the type's canonical option, or the trimmed text if unknown. */
+export function normalisePosition(type, value) {
+  const iso = NODE_TYPES[type]?.isolation;
+  if (value === null || value === undefined) return value;
+  const text = String(value).trim().toLowerCase().replace(/[\s_-]+/g, ' ');
+  if (!iso) return String(value).trim();
+  for (const [canonical, words] of Object.entries(POSITION_WORDS[iso.blocks] ?? {})) if (words.includes(text)) return canonical;
+  return String(value).trim();
+}
+
+/** Is this device currently stopping flow (closed valve, open breaker)? Case and common synonyms are tolerated. */
 export function blocksFlow(node) {
   const iso = NODE_TYPES[node?.type]?.isolation;
-  return Boolean(iso && node.attrs?.[iso.attr]?.value === iso.blocks);
+  if (!iso) return false;
+  return normalisePosition(node.type, node.attrs?.[iso.attr]?.value) === iso.blocks;
 }
 
 export const isIsolationDevice = (node) => Boolean(NODE_TYPES[node?.type]?.isolation);

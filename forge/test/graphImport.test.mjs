@@ -60,3 +60,14 @@ test('rows match existing components by the tag in their id', () => {
   assert.equal(r.summary.components, 1, 'only PNL-H1 is new');
   assert.equal(r.ops.find((o) => o.op === 'addLink').link.from, 'switchboard:MSB');
 });
+
+test('imported positions are normalised for the device type ("Shut" valve → closed, "Off" breaker → open)', () => {
+  const g = applyOps({ nodes: [], links: [] }, [{ op: 'addNode', node: { type: 'Valve', name: 'V-7' } }], 'a').graph;
+  const r = importOps(g, 'Tag\tType\tPosition\nV-7\t\tShut\nV-8\tValve\tNC\nCB-2\tBreaker\tOff\nV-9\tValve\tOpen');
+  const { graph } = applyOps(g, r.ops, 'a');
+  const pos = (name) => graph.nodes.find((n) => n.name === name).attrs.position.value;
+  assert.equal(pos('V-7'), 'closed');
+  assert.equal(pos('V-8'), 'closed');
+  assert.equal(pos('CB-2'), 'open');
+  assert.equal(pos('V-9'), 'open');
+});
