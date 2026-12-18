@@ -4,7 +4,7 @@
  */
 import Resolver from '@forge/resolver';
 import objectStore from '@forge/object-store';
-import { addScanToSite, createSite, deleteSite, getSite, listSites, loadSampleSite, updateSite } from './sites';
+import { addScanToSite, createSite, deleteSite, getSite, listSites, updateSite } from './sites';
 import api, { route } from '@forge/api';
 import { ensureAssetsModel, exbImportPlan, importExbStep, listSiteEquipment, probeAssets } from './assets';
 import { approveDecision, createDecision, getDecision, listDecisions, proposeSupersession, withdrawDecision } from './decisions';
@@ -14,12 +14,7 @@ import { graphStatus, listConnections, queueGraphSync, removeFromGraph, syncToGr
 import { enforceInWorkflows, enforcementStatus } from './workflows';
 import { ensureSampleSpace, seedSampleWorkOrders } from './sampleSetup';
 import { loadSampleBuilding } from './samples';
-import { spikeAssetsRefs } from './spikes/assetsRefs';
-import { getEquipmentContext } from './actions';
 import { deleteGraph, editSiteGraph, equipmentContextForSite, getSiteGraph, graphHistory, startSiteGraph, undoSiteGraph } from './graph';
-
-/** Bumped by hand when the backend contract changes; the UI shows it so we can confirm which build is live. */
-export const BACKEND_VERSION = '0.5.0';
 
 /** Throws unless the signed-in user can see this work order (the check itself runs asApp). */
 async function assertCanView(issueKey) {
@@ -36,26 +31,12 @@ const SCAN_PREFIX = 'scans/';
 
 const resolver = new Resolver();
 
-/**
- * ping: health check for the frontend → backend path.
- * Returns the backend version and the calling user's account ID (from the Forge context, never trusted from the payload).
- */
-resolver.define('ping', ({ context }) => ({
-  ok: true,
-  backendVersion: BACKEND_VERSION,
-  accountId: context.accountId ?? null,
-  serverTime: new Date().toISOString(),
-}));
-
 /** base64 → base64url (no '+', '/', '='), so a checksum can be used safely inside an object key. */
 export const base64ToBase64Url = (b64) => b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
 /** Content-addressed key under a prefix: the same bytes always map to the same key. */
 const contentKey = (prefix, sha256Base64) => `${prefix}sha256-${base64ToBase64Url(sha256Base64)}`;
 export const scanKeyFor = (sha256Base64) => contentKey(SCAN_PREFIX, sha256Base64);
-
-/** Original photos (closeout evidence, spike 8). Same size cap as scans; bytes are never transformed. */
-const PHOTO_PREFIX = 'photos/';
 
 /**
  * Upload signing for the `objectStore.upload` bridge (functionKey).
@@ -102,9 +83,6 @@ async function signDownloads(prefix, payload) {
 
 resolver.define('getScanUploadUrls', ({ payload }) => signUploads(SCAN_PREFIX, payload));
 resolver.define('getScanDownloadUrls', ({ payload }) => signDownloads(SCAN_PREFIX, payload));
-// Spike 8: original photos from the JSM portal. TODO (closeout plan): only for participants of the request.
-resolver.define('getPhotoUploadUrls', ({ payload }) => signUploads(PHOTO_PREFIX, payload));
-resolver.define('getPhotoDownloadUrls', ({ payload }) => signDownloads(PHOTO_PREFIX, payload));
 
 // Sites (KVS). The caller's account ID always comes from the Forge context, never the payload.
 resolver.define('listSites', () => listSites());
@@ -132,24 +110,12 @@ resolver.define('deleteSite', async ({ payload }) => {
   return result;
 });
 resolver.define('addScanToSite', ({ payload, context }) => addScanToSite(payload, context.accountId));
-resolver.define('loadSampleSite', ({ payload, context }) => loadSampleSite(payload, context.accountId));
 
-// Jira Assets (spike 4). Runs asApp; each call is one small idempotent step.
+// Jira Assets: mirror the sample building's equipment register into the Walkdown schema. Each call is one small idempotent step.
 resolver.define('assetsProbe', () => probeAssets());
 resolver.define('assetsSetup', () => ensureAssetsModel());
 resolver.define('assetsImportPlan', () => exbImportPlan());
 resolver.define('assetsImportStep', ({ payload }) => importExbStep(payload ?? {}));
-// Spike 7: Assets reference attributes + app-account writes (Diagnostics only).
-resolver.define('spikeAssetsRefs', () => spikeAssetsRefs());
-// Spike 9: run the Rovo action's logic directly, to separate "action works" from "Rovo calls it".
-resolver.define('spikeEquipmentContext', ({ payload }) => getEquipmentContext(payload));
-// Spike 10: what a clean (judge-like) site offers this app. Rovo availability is checked by hand.
-resolver.define('spikeCleanSite', async ({ context }) => {
-  const out = { backendVersion: BACKEND_VERSION, installContext: context.installContext ?? null, assets: null, sites: null, errors: [] };
-  try { out.assets = await probeAssets(); } catch (err) { out.errors.push(`assets: ${err.message}`); }
-  try { out.sites = (await listSites()).length; } catch (err) { out.errors.push(`sites: ${err.message}`); }
-  return out;
-});
 
 // Building context graph: one piece of equipment's power chain, served areas, connections and support.
 resolver.define('getEquipmentContext', ({ payload }) => equipmentContextForSite(payload?.siteId, payload?.tag));
@@ -221,29 +187,6 @@ resolver.define('checkWorkOrder', async ({ payload }) => {
 resolver.define('reaffirmConflict', ({ payload, context }) => reaffirm(payload ?? {}, context.accountId));
 resolver.define('setWorkOrderEquipment', ({ payload }) => setWorkOrderEquipment(payload ?? {}));
 resolver.define('getDecision', ({ payload }) => getDecision(payload?.siteId, payload?.decisionId));
-
-/**
- * Spike 8: who is calling from the JSM portal panel, and are they on this request?
- * The request key comes from the Forge context (not the payload). Reporter/participants are read asApp.
- */
-resolver.define('portalWhoAmI', async ({ context }) => {
-  const accountId = context.accountId ?? null;
-  const requestKey = context.extension?.request?.key ?? null;
-  const out = { accountId, requestKey, extensionType: context.extension?.type ?? null, canSeeRequest: false, reporter: null, participants: [], errors: [] };
-  if (!requestKey || !accountId) return out;
-  try {
-    const req = await api.asApp().requestJira(route`/rest/servicedeskapi/request/${requestKey}`);
-    if (req.ok) out.reporter = (await req.json()).reporter?.accountId ?? null;
-    else out.errors.push(`request ${req.status}`);
-    const parts = await api.asApp().requestJira(route`/rest/servicedeskapi/request/${requestKey}/participant`);
-    if (parts.ok) out.participants = ((await parts.json()).values ?? []).map((p) => p.accountId);
-    else out.errors.push(`participants ${parts.status}`);
-  } catch (err) {
-    out.errors.push(err.message);
-  }
-  out.canSeeRequest = out.reporter === accountId || out.participants.includes(accountId);
-  return out;
-});
 
 export const handler = resolver.getDefinitions();
 

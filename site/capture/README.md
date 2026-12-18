@@ -1,11 +1,11 @@
 # Capturing the landing page media
 
-Every image and clip in `site/public/media/` was recorded from the real app on the dev site (one-atlas-uyqa), by scripting a logged-in Chromium over the DevTools protocol.
+Every image and clip in `site/public/media/` was recorded from the real app on a development site, by scripting a logged-in Chromium over the DevTools protocol.
 
 1. Start a visible Chromium at native 2× (a CSS override does not reach Forge's cross-origin iframe), then log in once; the profile keeps the session:
    ```bash
    chromium-browser --user-data-dir=$HOME/.cache/walkdown-capture/profile --remote-debugging-port=9333 \
-     --window-size=1600,1000 --force-device-scale-factor=2 https://one-atlas-uyqa.atlassian.net/jira
+     --window-size=1600,1000 --force-device-scale-factor=2 https://your-site.atlassian.net/jira
    ```
 2. In a scratch folder: `npm i playwright-core@1.49.1`, copy these scripts in, and run them with `node`:
    | Script | Captures |

@@ -1,6 +1,6 @@
 /**
- * Per-site building context graph (docs/ARCHITECTURE.md §6.7). App storage (KVS) is the source of truth;
- * the Assets mirror comes later. Pure queries live in graphWalk.js, pure helpers in graphKeys.js.
+ * Per-site building context graph (docs/ARCHITECTURE.md §6.7). App storage (KVS) is the source of truth.
+ * Pure queries live in graphWalk.js, pure helpers in graphKeys.js.
  */
 import { kvs } from '@forge/kvs';
 import bundled from './seed/exb-graph.json';
@@ -98,7 +98,7 @@ export async function undoSiteGraph({ siteId, rev } = {}, accountId) {
   const target = fresh.find((e) => e.rev === entry.rev && e.at === entry.at);
   const undoEntry = fresh[0];
   if (target) target.undone = true;
-  if (undoEntry) undoEntry.inverse = null; // undoing an undo is "redo" by hand for now
+  if (undoEntry) undoEntry.inverse = null; // an undo can't itself be undone
   await kvs.set(graphLogKey(siteId), fresh);
   return result;
 }

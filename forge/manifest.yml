@@ -34,7 +34,7 @@ modules:
         - avi:jira:updated:issue
       filter:
         ignoreSelf: true
-  # Rovo agent (spike 9): answers questions about a building's equipment from Walkdown's data only.
+  # Rovo agent: answers questions about a building's equipment from Walkdown's data only.
   rovo:agent:
     - key: walkdown-agent
       name: Walkdown
@@ -174,14 +174,14 @@ resources:
     path: static/workspace/dist
 permissions:
   scopes:
-    # Read work orders and their `walkdown.check` property; write that property (spike 3 test controls, later the check).
+    # Read work orders and their `walkdown.check` property; write it from the check.
     - read:jira-work
     - write:jira-work
     # Attach the validator to the site's workflows (Settings → Enforcement), asUser: only a Jira admin can.
     - manage:jira-configuration
     # Sites records in Forge KVS.
     - storage:app
-    # Jira Assets (spike 4): find the workspace, then create/read the Walkdown schema, types, attributes, objects.
+    # Jira Assets: find the workspace, then create/read the Walkdown schema, types, attributes, objects.
     # No delete scopes: Walkdown never deletes customer Assets data.
     - read:servicedesk-request
     - read:cmdb-schema:jira

@@ -5,9 +5,9 @@ import { deriveSiteState, normaliseCheck } from '../src/siteState.js';
 
 const decision = { id: 'd1', status: 'standing', equipment: ['RTU-1'] };
 
-test('legacy walkdown.check (spike-3 test format, no conflicts list) does not crash', () => {
-  // Exactly what FAC-272 / FAC-278 carried on 2026-11-11 and what crashed the site page.
-  const legacy = { status: 'conflict', summary: 'Bypass valve V-12 stays locked open', decidedBy: 'x', decidedAt: '2026-03-03', source: 'spike-3' };
+test('legacy walkdown.check (no conflicts list) does not crash', () => {
+  // The shape early versions wrote, with no conflicts or touched lists.
+  const legacy = { status: 'conflict', summary: 'Bypass valve V-12 stays locked open', decidedBy: 'x', decidedAt: '2026-03-03', source: 'legacy' };
   const orders = [{ key: 'FAC-272', check: normaliseCheck(legacy) }];
   const state = deriveSiteState([decision], orders);
   assert.equal(state.blockedOrders.length, 1);

@@ -232,7 +232,7 @@ export function applyOps(graph, ops, actor, now = new Date().toISOString()) {
   out.rev = (graph?.rev ?? 0) + 1;
   out.updatedAt = now;
   const bytes = JSON.stringify(out).length;
-  if (bytes > LIMITS.bytes) throw new Error(`This graph would be ${Math.round(bytes / 1000)} KB; the limit is ${LIMITS.bytes / 1000} KB per site for now`);
+  if (bytes > LIMITS.bytes) throw new Error(`This graph would be ${Math.round(bytes / 1000)} KB; the limit is ${LIMITS.bytes / 1000} KB per site`);
   return { graph: out, inverse, touched: [...touched] };
 }
 

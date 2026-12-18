@@ -5,8 +5,7 @@ import { Texture } from 'three';
  *
  * Why: three.js GLTFLoader turns each embedded image into a `blob:` object URL and loads it with
  * ImageBitmapLoader, which *fetches* that URL. Forge Custom UI's Content Security Policy does not
- * allow `blob:` in `connect-src`, so the fetch is blocked and the scan renders untextured
- * (spike 2, 2026-11-08: "CSP blocked blob · directive connect-src").
+ * allow `blob:` in `connect-src`, so the fetch is blocked and the scan renders untextured.
  *
  * Fix: for images stored in a bufferView, decode the bytes directly with createImageBitmap(Blob),
  * which involves no URL and therefore no CSP check. We use the same decode options three.js passes

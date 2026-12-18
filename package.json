@@ -1,7 +1,7 @@
 {
   "name": "walkdown",
   "private": true,
-  "description": "Walkdown: decisions about physical places, pinned to the scan, enforced on every work order (Codegeist 2026).",
+  "description": "Walkdown: every decision about a building, pinned to the equipment it governs and enforced on every Jira work order. Atlassian Codegeist 2026.",
   "scripts": {
     "forge": "forge",
     "rules": "./scripts/fetch_rules.sh"

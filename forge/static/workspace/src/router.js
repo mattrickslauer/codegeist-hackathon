@@ -6,7 +6,7 @@ import { view } from '@forge/bridge';
  * workspace has its own URL and the back button works. Falls back to in-memory navigation
  * if history isn't available (e.g. local preview).
  *
- * Routes: '/'  ·  '/sites/:id'  ·  '/diagnostics'
+ * Routes: '/'  ·  '/sites/:id'
  */
 let historyPromise = null;
 const getHistory = () => {
@@ -32,7 +32,6 @@ export function parseRoute(path) {
   const query = new URLSearchParams(search);
   const site = pathname.match(/^\/sites\/([^/]+)/);
   if (site) return { name: 'site', id: decodeURIComponent(site[1]), equipment: query.get('equipment') };
-  if (path.startsWith('/diagnostics')) return { name: 'diagnostics' };
   return { name: 'sites' };
 }
 

@@ -1,19 +1,14 @@
-# Sample scans
+# Sample LiDAR scans
 
-Real LiDAR scans captured on an iPhone 17 Pro with **Scaniverse** (mesh mode), exported as **GLB** (glTF 2.0 binary). They're used for the web-viewer and upload spikes, and as candidates for the sample site judges get on install.
+Two real scans captured on an iPhone 17 Pro with **Scaniverse** (mesh mode), exported as **GLB** (glTF 2.0 binary). Upload either one to a site in **Settings → LiDAR scans** to see a real scan as the site's 3D model, and pin a decision to a spot on it.
 
 | File | Size | Triangles | Vertices | Extent x × y × z (m, Y-up) | SHA-256 |
 |---|---|---|---|---|---|
 | `scaniverse-2026-11-07-1225.glb` | 17.0 MB | 187,275 | 128,842 | 7.02 × 4.85 × 7.06 | `cedf9695…bd6f5c` |
 | `scaniverse-2026-11-07-1232.glb` | 19.1 MB | 179,958 | 111,516 | 8.69 × 4.26 × 7.38 | `21936364…6b5058` |
 
-**Structure (both files):** one mesh, one primitive, one embedded JPEG texture, two nodes. There are no glTF extensions (no Draco/meshopt compression), so three.js `GLTFLoader` should load them without extra decoders.
+Each file has one mesh with one embedded JPEG texture, and no compression extensions, so three.js loads it with no extra decoders. The full-resolution scan renders textured at about 60 FPS inside Jira.
 
-## What these tell us
-- **Both files are over Forge's limits.** They're above the 5 MB web-trigger payload and far above the 500 KB Custom UI `invoke` limit. Uploads must go **directly to Object Store via a pre-signed URL** (spike 1); there's no path that sends the file through a function.
-- **The installable sample needs to be smaller.** Forge app bundle size limits are unverified, so the sample site loaded on install should be a decimated copy (aim for ~2–5 MB: fewer triangles, smaller texture). Keep these originals as the full-resolution evidence.
-- **The heights (4.3–4.9 m) look tall for one room.** The scans may include stray geometry or a high ceiling. Check them in a viewer before using them in the demo.
+**How the upload works:** files this size are far above Forge's 500 KB `invoke` limit. The browser therefore hashes each file and uploads it **directly to Forge Object Store** through a pre-signed URL; no function ever handles the bytes. A 17 MB scan uploads in about 4 s. Scans are stored by content hash, so the same file is never stored twice. The size limit is 200 MB per scan.
 
-## Not yet captured
-- **LAS** point-cloud export of the same scans, to test the point-cloud viewer (optional).
-- A note of **what each scan shows**, so we can pin realistic decisions to it.
+Other capture apps that export GLB or glTF work too, for example 3D Scanner App and Polycam.

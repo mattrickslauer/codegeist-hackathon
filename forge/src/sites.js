@@ -147,29 +147,3 @@ export async function addScanToSite(input, accountId) {
   await kvs.set(`${SITE_PREFIX}${site.id}`, site);
   return site;
 }
-
-/** The 17 MB Scaniverse sample uploaded during spike 1 (present on the dev site only, for now). */
-export const SAMPLE_SCAN_KEY = 'scans/sha256-zt-WlSvcMpaRAwzOn2qnh8yVxCRAyeiRdgGr2Va9b1w';
-
-/**
- * Create the sample site ("North Plant Room"), linked to the space the caller chose.
- * Attaches the sample scan when it exists in this installation's Object Store.
- * TODO (install seed): bundle a decimated sample scan so judges' sites get it too.
- */
-export async function loadSampleSite(input, accountId) {
-  const site = await createSite(
-    {
-      name: 'North Plant Room',
-      description: 'Pump room and HVAC plant. Sample site created by Walkdown so you can explore before scanning your own.',
-      space: input?.space ?? null,
-    },
-    accountId,
-  );
-  const sample = await objectStore.get(SAMPLE_SCAN_KEY);
-  if (!sample) return { site, sampleScanAttached: false };
-  const withScan = await addScanToSite(
-    { siteId: site.id, key: SAMPLE_SCAN_KEY, fileName: 'north-plant-room.glb' },
-    accountId,
-  );
-  return { site: withScan, sampleScanAttached: true };
-}

@@ -8,7 +8,7 @@
  *
  * Sync runs on the `walkdown-recheck` queue (event body `{ twgSync: { siteId? } }`): after a decision is
  * recorded, approved or withdrawn, after a new conflict is announced, on connect, and hourly.
- * Design: docs/superpowers/specs/2026-12-16-teamwork-graph-connector-design.md. Contract: docs/ARCHITECTURE.md.
+ * Design and contract: docs/ARCHITECTURE.md.
  */
 import api, { route, getAppContext } from '@forge/api';
 import { kvs, WhereConditions } from '@forge/kvs';

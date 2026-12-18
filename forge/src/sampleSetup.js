@@ -1,5 +1,5 @@
 /**
- * One-click sample for a fresh site (a judge's, or anyone trying Walkdown): a dedicated Jira space for the
+ * One-click sample for a fresh site: a dedicated Jira space for the
  * sample building, and a few realistic work orders filed in it so the check, the panel and enforcement have
  * something to show at once. Runs asUser (the admin clicking), in steps the UI calls one by one (see
  * SitesPage.jsx), so no call nears the resolver time limit.

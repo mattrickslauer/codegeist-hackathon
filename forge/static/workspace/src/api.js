@@ -11,14 +11,12 @@ export const CHECK_PROPERTY = 'walkdown.check';
 
 // ---------- Walkdown (resolver) ----------
 export const api = {
-  ping: () => invoke('ping'),
   listSites: () => invoke('listSites'),
   getSite: (id) => invoke('getSite', { id }),
   createSite: (input) => invoke('createSite', input),
   updateSite: (input) => invoke('updateSite', input),
   deleteSite: (id) => invoke('deleteSite', { id }),
   addScanToSite: (input) => invoke('addScanToSite', input),
-  loadSampleSite: (space) => invoke('loadSampleSite', { space }),
   loadSampleBuilding: (space) => invoke('loadSampleBuilding', { space }),
   getSiteEquipment: (siteId) => invoke('getSiteEquipment', { siteId }),
   getEquipmentContext: (siteId, tag) => invoke('getEquipmentContext', { siteId, tag }),

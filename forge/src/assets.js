@@ -1,7 +1,7 @@
 /**
- * Jira Service Management Assets integration (spike 4).
+ * Jira Service Management Assets integration.
  *
- * Walkdown keeps its own Assets schema (key WALK) so it works on any site, including a judge's:
+ * Walkdown keeps its own Assets schema (key WALK) so it works on any site, including a fresh one:
  *   Site  ──  Level  ──  Equipment     (object types; Site/Level/Equipment names are the object Name)
  *
  * Calls go through requestJira on the workspace-scoped Assets REST API (reads asApp, setup/import asUser):

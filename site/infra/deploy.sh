@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
 # Deploy walkdown.mattrickslauer.com: stack, DNS, files, cache bust. Idempotent.
-#   ./site/infra/deploy.sh
+#   ZONE_ID=… CERT_ARN=… ./site/infra/deploy.sh
 set -euo pipefail
 
 STACK="${STACK:-walkdown-site}"
 DOMAIN="${DOMAIN:-walkdown.mattrickslauer.com}"
-ZONE_ID="${ZONE_ID:-Z090126035V1P4R9WWWU4}"   # mattrickslauer.com (Route 53, this account)
-# Shared *.mattrickslauer.com certificate (also used by takes, transfer). Renews via DNS.
-CERT_ARN="${CERT_ARN:-arn:aws:acm:us-east-1:821135790223:certificate/2c2f98a7-03be-4fe5-942f-8b25de810403}"
+ZONE_ID="${ZONE_ID:?Set ZONE_ID to the Route 53 hosted zone id for the parent domain}"
+CERT_ARN="${CERT_ARN:?Set CERT_ARN to an ACM certificate (us-east-1) that covers DOMAIN}"
 export AWS_DEFAULT_REGION=us-east-1
 
 SITE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

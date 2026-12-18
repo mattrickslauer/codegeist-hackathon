@@ -2,8 +2,7 @@
  * Pure site-screen logic (unit-tested in test/siteState.test.mjs).
  *
  * Never trust the shape of stored data: `walkdown.check` issue properties written by older versions
- * (e.g. the spike-3 test controls) have no `conflicts`/`touched` lists. On 2026-11-11 that crashed the
- * site page (`Cannot read properties of undefined (reading 'forEach')`).
+ * have no `conflicts`/`touched` lists, and must never crash the site page.
  */
 const list = (v) => (Array.isArray(v) ? v : []);
 

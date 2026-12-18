@@ -1,14 +1,3 @@
-# Private planning notes and working files (kept locally, not part of the project)
-STRATEGY.md
-CLAUDE.md
-docs/rules/
-docs/winners/
-docs/research/
-submission/
-scripts/fetch_winners.py
-files.zip
-branding/explore/
-
 # Environment and credentials
 .env
 .env.*

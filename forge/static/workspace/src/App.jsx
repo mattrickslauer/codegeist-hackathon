@@ -1,4 +1,4 @@
-import { Component, Suspense, lazy, useEffect, useState } from 'react';
+import { Component, useEffect, useState } from 'react';
 import { invoke, requestJira, view } from '@forge/bridge';
 import { useRoute } from './router.js';
 import SitesPage from './SitesPage.jsx';
@@ -6,9 +6,7 @@ import SitePage from './SitePage.jsx';
 import WorkOrderPanel from './WorkOrderPanel.jsx';
 import { Banner, Button, Spinner } from './ui.jsx';
 
-// Developer test panels; loaded only when visited.
-const Diagnostics = lazy(() => import('./Diagnostics.jsx'));
-/** Workspace (global page): routes between Sites, a Site, and Diagnostics. */
+/** Workspace (global page): routes between the Sites list and a Site. */
 function Workspace() {
   const route = useRoute();
   if (!route) return <div className="page"><Spinner label="Loading…" /></div>;
@@ -16,12 +14,6 @@ function Workspace() {
     <>
       {route.name === 'sites' && <SitesPage />}
       {route.name === 'site' && <SitePage id={route.id} equipment={route.equipment} />}
-      {route.name === 'diagnostics' && (
-        <Suspense fallback={<div className="page"><Spinner label="Loading diagnostics…" /></div>}>
-          <Diagnostics />
-        </Suspense>
-      )}
-      {/* Diagnostics (developer test panels) is reachable only at /diagnostics, not linked in the product. */}
       <div className="page footer subtlest" style={{ paddingTop: 0 }}>
         Walkdown · every decision about a building, pinned to the equipment it governs, enforced on every work order
       </div>
@@ -31,7 +23,6 @@ function Workspace() {
 
 /**
  * Catches render errors so one bad value shows a message instead of a blank app.
- * (2026-11-11: a legacy issue property crashed the whole site page.)
  */
 class ErrorBoundary extends Component {
   constructor(props) {

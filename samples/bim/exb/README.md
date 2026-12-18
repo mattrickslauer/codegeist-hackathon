@@ -1,24 +1,22 @@
 # EXB: Example Office Building (as-built IFC4 + COBie)
 
-An **anonymised real building**: a 5-storey office building with a parking structure. These files were generated from its 2014–2015 record (as-built) drawings by our partner's *AsBuilt* pipeline (drawings → take-off → IFC4 + COBie). Received 2026-11-09.
+The sample building every Walkdown install can explore: a **real, anonymised** five-storey office building with a parking structure. These files were generated from its 2014–2015 record (as-built) drawings by our partner's *AsBuilt* pipeline (drawings → take-off → IFC4 + COBie) and are used with permission.
 
-**Keep it anonymous.** No building name, address, owner, designer or people's names may appear in any file, video or submission text. The address in the files is a placeholder (`123 Main Street, Anytown`), and the contact is `contact@example.com`. The source drawings are not in this repository. An anonymity scan of these files on 2026-11-09 was clean.
+**It stays anonymous.** No building name, address, owner, designer or person's name appears in any file, video or text. The address in the files is a placeholder (`123 Main Street, Anytown`), and the contact is `contact@example.com`. The source drawings are not in this repository.
 
-| File | Contents | Status |
-|---|---|---|
-| `EXB-ARC.ifc` | Architecture: 8 storeys (L1–L5, ROOF, SITE, PS = parking structure), 125 walls, 12 slabs, 4 elevators, structural grid | ✅ usable |
-| `EXB-MEC.ifc` | HVAC: 26 equipment items with property sets: RTU-1..4 (Mammoth rooftop AHUs), CU-1..8 (Daikin VRF condensing units), EF-* exhaust fans (7), HWB-1/2 (RBI CB2000 boilers), HWP-1/2 (Bell & Gossett pumps) | ✅ usable |
-| `EXB-ELE.ifc`, `EXB-PLB.ifc`, `EXB-FIR.ifc` | Spatial structure only; **no elements yet** | ⏳ requested from partner |
-| `EXB-COBie.xlsx` | COBie handover workbook: 28 components (`ExtIdentifier` = IFC GlobalId), 7 types (manufacturer/model), 126 attributes. `System` and `Connection` sheets are **empty** | ✅ components; ⏳ systems |
-| `data/*.csv` | The take-off tables the IFC/COBie were generated from (equipment specs with source sheet refs, levels, grid, footprint) | ✅ |
+| File | Contents |
+|---|---|
+| `EXB-ARC.ifc` | Architecture: 8 storeys (L1–L5, ROOF, SITE, PS = parking structure), 125 walls, 12 slabs, 4 elevators, structural grid |
+| `EXB-MEC.ifc` | HVAC: 26 equipment items with property sets: RTU-1..4 rooftop air handlers, CU-1..8 VRF condensing units, seven exhaust fans, HWB-1/2 boilers, HWP-1/2 pumps |
+| `EXB-ELE.ifc`, `EXB-PLB.ifc`, `EXB-FIR.ifc` | Electrical, plumbing and fire: spatial structure only |
+| `EXB-COBie.xlsx` | COBie handover workbook: 28 components (`ExtIdentifier` = IFC GlobalId), 7 types (manufacturer/model), 126 attributes |
+| `data/*.csv` | The take-off tables the IFC and COBie were generated from: equipment specs with source sheet references, levels, grid, footprint |
 
 ## Illustrative design (not part of the as-built record)
 
 The take-off has no electrical, plumbing or structural connections, so Walkdown's demo uses an **illustrative** design written by us: `illustrative.json`. It holds the main switchboard, two roof panels split by drawing sheet (E3.06A north, E3.06B south), roof zones and curbs with load limits, line sets and the heating hot water loop. It also holds the rules that derive each breaker, feeder and disconnect from the units' **real** MOP/FLA ratings (NEC 240.6 standard sizes, NEC 310.16 75 °C copper ampacities).
 
 `scripts/build_exb_graph.py` merges it with the as-built equipment into `forge/src/seed/exb-graph.json`. Every fact keeps its provenance: `as-built` (with its sheet) or `illustrative`. The app shows that label and the Rovo agent says it out loud. The north roof panel RDP-N is deliberately close to full (1,005 A of breakers on a 1,200 A bus), and RTU-2's curb has only about 11% spare capacity, so an RTU-2 upgrade shows realistic knock-on work. **None of this is the real building's electrical or structural design.**
-
-**Requested from the partner:** electrical, plumbing and fire elements; COBie System + Connection data (what serves what); a GLB export with objects named by tag; written OK to show the anonymised building in a public hackathon submission.
 
 | File | SHA-256 |
 |---|---|

@@ -38,7 +38,6 @@ const issues = [
 ];
 
 const handlers = {
-  ping: () => ({ ok: true, backendVersion: 'mock' }),
   listSites: () => (params.has('empty') ? [] : [site]),
   loadSampleBuilding: () => ({ site, decisions, graph }),
   checkWorkOrder: ({ issueKey }) => checks[issueKey] ?? { version: 1, status: 'clear', siteId: 'sample', touched: [], conflicts: [], acknowledged: [], checkedAt: now() },
