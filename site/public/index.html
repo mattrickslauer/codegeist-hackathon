@@ -7,7 +7,8 @@
 <meta name="description" content="Walkdown for Jira pins every decision about a building to the equipment it governs, and stops a work order that contradicts one from starting.">
 <meta property="og:title" content="Walkdown for Jira">
 <meta property="og:description" content="Every decision about a building, enforced on every Jira work order.">
-<meta property="og:image" content="https://walkdown.mattrickslauer.com/media/rtu1.webp">
+<meta property="og:image" content="https://walkdown.mattrickslauer.com/media/card-rtu1.webp">
+<meta name="theme-color" content="#05070b">
 <link rel="icon" href="/walkdown-mark.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -28,35 +29,116 @@ document.addEventListener('click', function (e) {
 </script>
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 <header class="top"><div class="wrap">
   <a class="brand" href="/"><img src="/walkdown-mark.svg" alt="">Walkdown</a>
-  <nav>
+  <nav aria-label="Page">
     <a class="hide-sm" href="#how">How it works</a>
-    <a class="hide-sm" href="/support/">Support</a>
+    <a class="hide-sm" href="#views">The building</a>
+    <a class="hide-sm" href="#chain">Power chain</a>
+    <a class="hide-md" href="/support/">Support</a>
     <a class="btn small" href="https://developer.atlassian.com/console/install/0fa45447-08dc-430d-93a1-8501bd630d9d?signature=AYABeEUtioiIBTx6Qbd9HywqzjEAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBJhl3r2wertNOK%2FIfRhzF8wAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDGyEHIsAy2b5IHUC5QIBEIA78B%2BBakTAIBCSWobn5gEhsmC57yZXNEZXfFev%2BOZyk7pnTcNMgU9kGVGA2xqcsmw0qPDn0dkgmTEwIL8AB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgGAUZrjSb2U%2FI1IYl%2BIS26TAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQM0QmK44TQZp3AAgDqAgEQgDvfi0VcMWRQXZaFvvlkDFvbp%2FftSUpqDQknKCNyFhlwPM5YVBq0pSYsXEAecTYJ1%2FfAWbNvr%2F7DdBW%2FrQAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAfjTu7CLLaJPDPZPh7asjccAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAz01Wlgr5%2ByZgcLS%2FACARCAO%2F50twsjILAsBnsBaY5LIdq3r%2B5PKw%2BtrGffLlP1S56cO9m5lhYBLqmsFSB67j5vA1Pjqy%2FufJZRMmY7AgAAAAAMAAAQAAAAAAAAAAAAAAAAAIQEGNuVxES0VL3Co%2B3Kmrj%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADLqI9j3w%2Fgo5NCmydVr3OU39X%2F7AcNvZVl2muoc%2BiP1NtMmTV2qyw0bdkD2FEvYyFVJKAnA0W%2FlgDo%2BMkezDayLcWI%3D&amp;product=jira" data-tally="install_click" data-where="nav">Install on Jira</a>
   </nav>
 </div></header>
 
-<main>
-  <section class="hero"><div class="wrap hero-grid">
-    <div>
-      <h1>Every decision about a building, enforced on every work order.</h1>
-      <p class="lede">Walkdown pins decisions to the equipment they govern, right on a 3D model of the building. When a Jira work order contradicts one, it can't start until someone deals with it.</p>
-      <div class="ctas">
-        <a class="btn" href="https://developer.atlassian.com/console/install/0fa45447-08dc-430d-93a1-8501bd630d9d?signature=AYABeEUtioiIBTx6Qbd9HywqzjEAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBJhl3r2wertNOK%2FIfRhzF8wAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDGyEHIsAy2b5IHUC5QIBEIA78B%2BBakTAIBCSWobn5gEhsmC57yZXNEZXfFev%2BOZyk7pnTcNMgU9kGVGA2xqcsmw0qPDn0dkgmTEwIL8AB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgGAUZrjSb2U%2FI1IYl%2BIS26TAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQM0QmK44TQZp3AAgDqAgEQgDvfi0VcMWRQXZaFvvlkDFvbp%2FftSUpqDQknKCNyFhlwPM5YVBq0pSYsXEAecTYJ1%2FfAWbNvr%2F7DdBW%2FrQAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAfjTu7CLLaJPDPZPh7asjccAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAz01Wlgr5%2ByZgcLS%2FACARCAO%2F50twsjILAsBnsBaY5LIdq3r%2B5PKw%2BtrGffLlP1S56cO9m5lhYBLqmsFSB67j5vA1Pjqy%2FufJZRMmY7AgAAAAAMAAAQAAAAAAAAAAAAAAAAAIQEGNuVxES0VL3Co%2B3Kmrj%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADLqI9j3w%2Fgo5NCmydVr3OU39X%2F7AcNvZVl2muoc%2BiP1NtMmTV2qyw0bdkD2FEvYyFVJKAnA0W%2FlgDo%2BMkezDayLcWI%3D&amp;product=jira" data-tally="install_click" data-where="hero">Install on Jira</a>
-        <a class="btn quiet" href="#how" data-tally="how_click" data-where="hero">See how it works</a>
+<main id="main">
+  <!-- ───────────── Hero: the one bold moment. A walkdown of RTU-1's power chain. ───────────── -->
+  <section class="hero night">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <h1>Every decision about a building, enforced on every work order.</h1>
+        <p class="lede">Walkdown pins decisions to the equipment they govern, right on a 3D model of the building. When a Jira work order contradicts one, it can't start until someone deals with it.</p>
+        <div class="ctas">
+          <a class="btn" href="https://developer.atlassian.com/console/install/0fa45447-08dc-430d-93a1-8501bd630d9d?signature=AYABeEUtioiIBTx6Qbd9HywqzjEAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBJhl3r2wertNOK%2FIfRhzF8wAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDGyEHIsAy2b5IHUC5QIBEIA78B%2BBakTAIBCSWobn5gEhsmC57yZXNEZXfFev%2BOZyk7pnTcNMgU9kGVGA2xqcsmw0qPDn0dkgmTEwIL8AB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgGAUZrjSb2U%2FI1IYl%2BIS26TAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQM0QmK44TQZp3AAgDqAgEQgDvfi0VcMWRQXZaFvvlkDFvbp%2FftSUpqDQknKCNyFhlwPM5YVBq0pSYsXEAecTYJ1%2FfAWbNvr%2F7DdBW%2FrQAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAfjTu7CLLaJPDPZPh7asjccAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAz01Wlgr5%2ByZgcLS%2FACARCAO%2F50twsjILAsBnsBaY5LIdq3r%2B5PKw%2BtrGffLlP1S56cO9m5lhYBLqmsFSB67j5vA1Pjqy%2FufJZRMmY7AgAAAAAMAAAQAAAAAAAAAAAAAAAAAIQEGNuVxES0VL3Co%2B3Kmrj%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADLqI9j3w%2Fgo5NCmydVr3OU39X%2F7AcNvZVl2muoc%2BiP1NtMmTV2qyw0bdkD2FEvYyFVJKAnA0W%2FlgDo%2BMkezDayLcWI%3D&amp;product=jira" data-tally="install_click" data-where="hero">Install on Jira</a>
+          <a class="btn ghost" href="#how" data-tally="how_click" data-where="hero">See how it works</a>
+        </div>
+        <p class="fine">Free. For Jira Cloud and Jira Service Management. Runs entirely on Atlassian.</p>
       </div>
-      <p class="fine">Free. For Jira Cloud and Jira Service Management. Runs entirely on Atlassian.</p>
+      <figure class="hero-view">
+        <div class="viewport">
+          <video src="/media/orbit.mp4" poster="/media/orbit.jpg" autoplay muted loop playsinline preload="metadata" aria-label="The sample building in Walkdown's 3D view. RTU-1 glows red because a work order conflicts with a decision about it."></video>
+        </div>
+        <figcaption class="caption"><span><b>RTU-1 is red:</b> a work order conflicts with a standing decision.</span><span>Recorded in Jira</span></figcaption>
+      </figure>
     </div>
-    <figure style="margin:0">
-      <div class="viewport">
-        <video src="/media/orbit.mp4" poster="/media/orbit.jpg" autoplay muted loop playsinline preload="metadata" aria-label="The sample building in Walkdown's 3D view. RTU-1 glows red because a work order conflicts with a decision about it."></video>
-      </div>
-      <figcaption class="caption"><span><span class="tag">RTU-1 is red:</span> a work order conflicts with a standing decision.</span><span>Recorded in Jira</span></figcaption>
-    </figure>
-  </div></section>
 
-  <section class="story"><div class="wrap">
+    <div class="wrap">
+      <figure class="oneline" aria-labelledby="oneline-cap">
+        <div class="oneline-scroll">
+        <svg viewBox="0 -4 1210 210" role="img" aria-label="RTU-1's power chain, from generator GEN-1 through main switchboard MSB, roof panel RDP-N at 84 percent, a 600 amp breaker, its feeder and disconnect, to RTU-1, where work order FAC-279 is stopped.">
+          <defs>
+            <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+            <path id="run" d="M70 100 H1120"/>
+          </defs>
+          <!-- dimension line over the run -->
+          <g class="dim">
+            <path d="M70 14 H1120 M70 8 v12 M1120 8 v12"/>
+            <text x="595" y="10" text-anchor="middle">GEN-1 to RTU-1: six links, walked down from the source</text>
+          </g>
+          <path class="wire" d="M70 100 H1120"/>
+          <path class="wire live" d="M70 100 H1120" pathLength="100"/>
+          <path class="wire flow" d="M70 100 H1120"/>
+
+          <g class="node" style="--i:0">
+            <circle class="sym" cx="70" cy="100" r="22"/>
+            <path class="sym thin" d="M57 100 q6.5 -11 13 0 t13 0"/>
+            <text class="tag" x="70" y="42" text-anchor="middle">GEN-1</text>
+            <text class="val" x="70" y="166" text-anchor="middle">Generator</text>
+          </g>
+          <g class="node" style="--i:1">
+            <rect class="sym solid" x="243" y="62" width="14" height="76" rx="2"/>
+            <path class="sym thin" d="M257 78 h12 M257 122 h12"/>
+            <text class="tag" x="250" y="42" text-anchor="middle">MSB</text>
+            <text class="val" x="250" y="166" text-anchor="middle">3,000 A bus</text>
+          </g>
+          <g class="node warn" style="--i:2">
+            <rect class="sym" x="402" y="72" width="56" height="56" rx="4"/>
+            <path class="sym thin" d="M412 86 h36 M412 96 h36 M412 106 h36 M412 116 h36"/>
+            <rect class="meter" x="402" y="136" width="56" height="5" rx="2.5"/>
+            <rect class="meter-fill" x="402" y="136" width="47" height="5" rx="2.5"/>
+            <text class="tag" x="430" y="42" text-anchor="middle">RDP-N</text>
+            <text class="val" x="430" y="166" text-anchor="middle">1,200 A bus, 84%</text>
+          </g>
+          <g class="node" style="--i:3">
+            <path class="sym" d="M592 100 a18 18 0 0 1 36 0"/>
+            <circle class="sym dot" cx="592" cy="100" r="3.5"/><circle class="sym dot" cx="628" cy="100" r="3.5"/>
+            <text class="tag" x="610" y="42" text-anchor="middle">Breaker</text>
+            <text class="val" x="610" y="166" text-anchor="middle">600 A</text>
+          </g>
+          <g class="node" style="--i:4">
+            <path class="sym thin" d="M752 94 H828 M752 106 H828"/>
+            <path class="sym thin" d="M782 88 l12 24 M770 88 l12 24"/>
+            <text class="tag" x="790" y="42" text-anchor="middle">Feeder</text>
+            <text class="val" x="790" y="166" text-anchor="middle">2 × 350 kcmil Cu</text>
+          </g>
+          <g class="node" style="--i:5">
+            <circle class="sym dot" cx="944" cy="100" r="3.5"/><circle class="sym dot" cx="978" cy="100" r="3.5"/>
+            <path class="sym" d="M944 100 L976 88"/>
+            <rect class="sym thin" x="986" y="94" width="18" height="12" rx="2"/>
+            <text class="tag" x="970" y="42" text-anchor="middle">Disconnect</text>
+            <text class="val" x="970" y="166" text-anchor="middle">600 A fusible</text>
+          </g>
+          <g class="node unit" style="--i:6">
+            <rect class="sym box" x="1090" y="72" width="60" height="56" rx="6"/>
+            <circle class="sym thin" cx="1120" cy="100" r="15"/>
+            <g class="fan"><path d="M1120 100 l0 -12 M1120 100 l10.4 6 M1120 100 l-10.4 6"/></g>
+            <text class="tag" x="1120" y="42" text-anchor="middle">RTU-1</text>
+            <text class="val" x="1120" y="166" text-anchor="middle">MOP 600 A, as-built</text>
+          </g>
+          <!-- revision cloud + delta: the work order that would turn RTU-1 off -->
+          <path class="cloud" pathLength="100" d="M1072 60 a12 12 0 0 1 24 0 a12 12 0 0 1 24 0 a12 12 0 0 1 24 0 a12 12 0 0 1 24 0 a12 12 0 0 1 0 24 a12 12 0 0 1 0 24 a12 12 0 0 1 0 24 a12 12 0 0 1 -24 0 a12 12 0 0 1 -24 0 a12 12 0 0 1 -24 0 a12 12 0 0 1 -24 0 a12 12 0 0 1 0 -24 a12 12 0 0 1 0 -24 a12 12 0 0 1 0 -24"/>
+          <g class="delta"><path d="M1178 40 l12 21 h-24 z"/><text x="1178" y="57" text-anchor="middle">1</text></g>
+          <text class="stop" x="1120" y="194" text-anchor="middle">FAC-279 can't start</text>
+          <circle class="pulse" r="6" filter="url(#glow)"><animateMotion dur="2.2s" begin="0.5s" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines=".45 0 .55 1"><mpath href="#run"/></animateMotion></circle>
+        </svg>
+        </div>
+        <figcaption id="oneline-cap" class="caption"><span><b>RTU-1, walked down from the source</b>, as its card in Walkdown shows it. Work order FAC-279 would shut it down on a Tuesday morning, so it's stopped.</span><span class="lz">Electrical values illustrative</span></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ───────────── The gap ───────────── -->
+  <section class="story" id="gap"><div class="wrap">
     <h2>The decision was made. The work order never heard about it.</h2>
     <p class="intro">Three months apart, two people, two different places. This is the gap Walkdown closes.</p>
     <div class="pair">
@@ -75,30 +157,41 @@ document.addEventListener('click', function (e) {
     <p class="verdict">Walkdown reads the work order, matches <strong>RTU-1</strong> against the decision, and blocks it before anyone climbs onto the roof. No AI decides: the match is exact and the reason is shown.</p>
   </div></section>
 
+  <!-- ───────────── How it works: a real sequence ───────────── -->
   <section class="section" id="how"><div class="wrap">
     <h2>How it works</h2>
-    <p class="intro">Everything below was recorded in a real Jira site running Walkdown, on a real, anonymised five-storey office building.</p>
+    <p class="intro">Every picture on this page was captured from a real Jira site running Walkdown, on a real, anonymised five-storey office building.</p>
 
-    <div class="step">
+    <div class="step wide">
       <div class="text">
         <div class="n">1</div>
         <h3>Record decisions on the building</h3>
-        <p>Click a unit on the 3D model and write down what was decided, why, and which actions it guards: shut down, isolate, drain. Units with standing decisions show blue.</p>
+        <p>Click a unit on the 3D model and write down what was decided, why, and which actions it guards: shut down, isolate, drain. Units with standing decisions show blue; units a blocked work order touches show red.</p>
         <p>Use the bundled sample building, or upload a LiDAR scan of your own from an iPhone or iPad Pro.</p>
       </div>
-      <div class="shot"><img src="/media/rtu1.webp" width="1800" height="1063" loading="lazy" alt="RTU-1 selected in Walkdown: its card shows the standing decision and that work order FAC-279 is blocked."></div>
+      <figure class="marked dark" data-marks>
+        <div class="plate">
+          <img src="/media/card-rtu1.webp" width="1800" height="882" loading="lazy" alt="Walkdown's 3D view with RTU-1 selected and shown red. The left panel lists what needs attention; RTU-1's card shows FAC-279 is blocked and the standing decision with its reason.">
+        </div>
+        <ol class="legend">
+          <li data-p="50.4,51" data-t="58,30"><b>RTU-1</b> shows red: a work order touches it and conflicts with a decision.</li>
+          <li data-p="9.5,37" data-t="21,23"><b>Need attention</b> lists every blocked work order, and the panel that's near capacity.</li>
+          <li data-p="78,36" data-t="66,24"><b>The unit's card</b> says why it's blocked, and links straight to the work order.</li>
+          <li data-p="78,84" data-t="66,73"><b>The standing decision</b>, with its reason and the actions it guards.</li>
+        </ol>
+      </figure>
     </div>
 
     <div class="step flip">
       <div class="text">
         <div class="n">2</div>
         <h3>Every work order is checked</h3>
-        <p>When a work order is created or edited, Walkdown finds the equipment it names. Whole tags only: <code>RTU-1</code> never matches <code>RTU-10</code>.</p>
-        <p>On a conflict it flags the work order and posts a comment that @mentions the person who made the decision, so they hear about it the Jira way.</p>
+        <p>When a work order is created or edited, Walkdown finds the equipment it names, the way people type it: <code>RTU-1</code>, <code>RTU 1</code>, <code>rtu1</code>. Whole tags only: <code>RTU-1</code> never matches <code>RTU-10</code>.</p>
+        <p>On a conflict it flags the work order and posts one comment that @mentions the person who made the decision, so they hear about it the Jira way.</p>
       </div>
       <div class="stack">
-        <div class="shot"><img src="/media/panel.webp" loading="lazy" alt="The Walkdown panel on FAC-279: Can't start yet, conflicts with a standing decision, with Reaffirm, Supersede and Withdraw."></div>
-        <div class="shot"><img src="/media/comment.webp" loading="lazy" alt="Walkdown's Jira comment on FAC-279 naming the decision and mentioning its author."></div>
+        <div class="shot"><img src="/media/panel.webp" width="1466" height="922" loading="lazy" alt="The Walkdown panel on FAC-279: Can't start yet, conflicts with a standing decision, with Reaffirm, Supersede and Withdraw."></div>
+        <div class="shot"><img src="/media/comment.webp" width="1500" height="362" loading="lazy" alt="Walkdown's Jira comment on FAC-279 naming the decision and mentioning its author."></div>
       </div>
     </div>
 
@@ -106,13 +199,16 @@ document.addEventListener('click', function (e) {
       <div class="text">
         <div class="n">3</div>
         <h3>It can't start until someone decides</h3>
-        <p>Add Walkdown's validator to your workflow's start transition and Jira refuses to move a conflicting work order to In Progress.</p>
-        <p>Blocked work orders are one search away: <code>walkdownStatus = conflict</code>.</p>
+        <p>One click in <strong>Settings → Enforcement</strong> adds Walkdown's validator to every transition into a work status, and lists exactly which. Jira then refuses to move a conflicting work order to In Progress, and quotes the decision.</p>
+        <p>Holding states like <em>Waiting for customer</em> are left alone. Blocked work orders are one search away: <code>walkdownStatus = conflict</code>.</p>
       </div>
-      <figure style="margin:0">
-        <div class="shot"><video src="/media/blocked.mp4" poster="/media/blocked.jpg" autoplay muted loop playsinline preload="metadata" aria-label="Moving FAC-279 to In Progress fails: Blocked by Walkdown."></video></div>
-        <figcaption class="caption"><span><span class="tag">Transition failed:</span> Jira's own message, written by Walkdown.</span></figcaption>
-      </figure>
+      <div class="stack">
+        <figure class="shot-fig">
+          <div class="shot"><video src="/media/blocked.mp4" poster="/media/blocked.jpg" autoplay muted loop playsinline preload="metadata" aria-label="Moving FAC-279 to In Progress fails: Blocked by Walkdown."></video></div>
+          <figcaption class="caption"><span><b>Transition failed:</b> Jira's own message, written by Walkdown.</span></figcaption>
+        </figure>
+        <div class="shot"><img src="/media/enforcement.webp" width="1800" height="1138" loading="lazy" alt="Walkdown Settings, Enforcement: each of the space's workflows with the transitions into In Progress that the validator will guard, and the button Block conflicting work from starting."></div>
+      </div>
     </div>
 
     <div class="step flip">
@@ -120,50 +216,170 @@ document.addEventListener('click', function (e) {
         <div class="n">4</div>
         <h3>Resolve it on the work order</h3>
         <p><strong>Reaffirm</strong> if the work fits after all, and say why. <strong>Supersede</strong> to propose a new decision, which a site approver must accept. <strong>Withdraw</strong> to change the work; it's re-checked automatically.</p>
-        <p>Every answer is recorded next to the decision it touched.</p>
+        <p>Record or withdraw a decision and every open work order it affects is re-checked within a minute, with no edits.</p>
       </div>
-      <div class="shot"><img src="/media/decisions.webp" loading="lazy" alt="The site's Decisions tab: one blocked work order and three standing decisions with their reasons."></div>
+      <div class="shot"><img src="/media/decisions-tab.webp" width="1800" height="1142" loading="lazy" alt="The site's Decisions tab: one blocked work order and three standing decisions, each with its reason, its equipment and the actions it guards."></div>
     </div>
   </div></section>
 
-  <section class="night"><div class="wrap">
-    <h2>See what a job touches before it starts</h2>
-    <p class="intro">The building model knows what feeds each unit and what it serves.</p>
-    <div class="night-grid">
-      <figure style="margin:0">
-        <div class="viewport"><video src="/media/cascade.mp4" poster="/media/cascade.jpg" autoplay muted loop playsinline preload="metadata" aria-label="Asking what goes dark if the main switchboard fails: 109 components lose supply."></video></div>
-        <figcaption class="caption"><span><span class="tag">What if it fails?</span> Everything downstream of the main switchboard lights up.</span></figcaption>
-        <p class="illus">Electrical data on the sample building is illustrative, and labelled that way in the app.</p>
-      </figure>
+  <!-- ───────────── The building, four ways ───────────── -->
+  <section class="night views" id="views"><div class="wrap">
+    <div class="head-row">
       <div>
-        <h3>Ask Rovo</h3>
-        <p>The Walkdown agent answers in Rovo chat: what feeds RTU-2, how loaded its panel is, which decisions guard it. It names the source of every number and says when one is illustrative.</p>
-        <div class="phone"><img src="/media/rovo-still.webp" loading="lazy" alt="Rovo chat with the Walkdown agent: RTU-2's power chain from the main switchboard to its disconnect, and its panel's load, each value marked illustrative."></div>
+        <h2>One building, four ways to read it</h2>
+        <p class="intro">Every unit, panel, breaker, feeder and valve is one connected graph. Look at it as a model, a one-line schematic, or a table of every recorded value, each labelled with where it came from.</p>
+      </div>
+      <div class="seg" role="tablist" aria-label="Building view">
+        <button role="tab" id="t-3d" aria-controls="p-3d" aria-selected="true">3D</button>
+        <button role="tab" id="t-split" aria-controls="p-split" aria-selected="false" tabindex="-1">Split</button>
+        <button role="tab" id="t-schem" aria-controls="p-schem" aria-selected="false" tabindex="-1">Schematic</button>
+        <button role="tab" id="t-table" aria-controls="p-table" aria-selected="false" tabindex="-1">Table</button>
+      </div>
+    </div>
+    <div class="view-stage">
+      <figure class="view" role="tabpanel" id="p-3d" aria-labelledby="t-3d">
+        <div class="viewport"><img src="/media/view-3d.webp" width="1800" height="882" loading="lazy" alt="3D view of the sample building's rooftop plant, power runs glowing yellow, RTU-1 red, with the Need attention panel and a Try this guide."></div>
+        <figcaption class="caption"><span><b>3D.</b> Converted from the building's as-built IFC. Power runs glow; drag to orbit, click any unit.</span></figcaption>
+      </figure>
+      <figure class="view" role="tabpanel" id="p-split" aria-labelledby="t-split" hidden>
+        <div class="viewport"><img src="/media/view-split.webp" width="1800" height="882" loading="lazy" alt="Split view: the 3D model on the left and the schematic of the same systems on the right."></div>
+        <figcaption class="caption"><span><b>Split.</b> The model and the schematic of the same systems, side by side.</span></figcaption>
+      </figure>
+      <figure class="view" role="tabpanel" id="p-schem" aria-labelledby="t-schem" hidden>
+        <div class="viewport"><img src="/media/view-schematic.webp" width="1800" height="882" loading="lazy" alt="Schematic view: generator, main switchboard and two roof panels fanning out to every breaker, feeder, disconnect and unit, with refrigerant lines and the heating hot water loop."></div>
+        <figcaption class="caption"><span><b>Schematic.</b> Source on the left, every unit on the right: 137 components, 157 connections.</span></figcaption>
+      </figure>
+      <figure class="view" role="tabpanel" id="p-table" aria-labelledby="t-table" hidden>
+        <div class="viewport"><img src="/media/view-table.webp" width="1800" height="882" loading="lazy" alt="Table view: each component with its type, system, links and values, each value marked As-built or Illustrative."></div>
+        <figcaption class="caption"><span><b>Table.</b> Every value carries its source: <span class="lz ok">As-built</span> from the drawings, <span class="lz">Illustrative</span> where the sample fills a gap.</span></figcaption>
+      </figure>
+    </div>
+  </div></section>
+
+  <!-- ───────────── Power chain: what if, isolate, trace ───────────── -->
+  <section class="night chain" id="chain"><div class="wrap">
+    <h2>See what a job touches before it starts</h2>
+    <p class="intro">The model knows what feeds each unit, what it serves and what holds it up. Ask it before anyone opens a panel.</p>
+
+    <figure class="wide-view">
+      <div class="viewport"><video src="/media/cascade.mp4" poster="/media/cascade.jpg" autoplay muted loop playsinline preload="metadata" aria-label="Asking what goes dark if the main switchboard fails: a wave runs out from it and 105 components lose supply."></video></div>
+      <figcaption class="caption"><span><b>What if it fails?</b> A wave runs downstream from the main switchboard. Redundant feeds and closed valves are respected.</span><span class="lz">Electrical data illustrative</span></figcaption>
+    </figure>
+
+    <div class="pane">
+      <div class="text">
+        <h3>What loses supply</h3>
+        <p>Pick any switchboard, panel, pump or valve and ask what goes dark. Walkdown counts the units, areas and valves downstream and names each one.</p>
+        <p>Here, losing the main switchboard takes out 23 units and 10 areas.</p>
+      </div>
+      <figure class="marked dark" data-marks>
+        <div class="plate"><img src="/media/whatif-msb.webp" width="1800" height="882" loading="lazy" alt="What if Main switchboard MSB fails: 105 components lose supply, 23 units, 10 areas, 46 valves and switches, with the affected tags listed and the failure wave in red on the model."></div>
+        <ol class="legend">
+          <li data-p="40,73" data-t="27,56"><b>The count</b>: units, areas, valves and switches downstream.</li>
+          <li data-p="50,80" data-t="62,62"><b>Every affected tag</b>, each one clickable.</li>
+          <li data-p="84,22" data-t="70,12"><b>The switchboard's card</b>: its bus, location and what it connects to.</li>
+        </ol>
+      </figure>
+    </div>
+
+    <div class="pane flip">
+      <div class="text">
+        <h3>How to isolate it</h3>
+        <p>Ask how to isolate RTU-2 and Walkdown walks back to the first valve or switch on every path, then lists them in order with any standing decisions they would touch.</p>
+        <p class="note-sm">An isolation plan is a list of checks for a licensed professional, not a lockout/tagout procedure.</p>
+      </div>
+      <figure class="marked dark" data-marks>
+        <div class="plate"><img src="/media/isolate-rtu2.webp" width="1800" height="882" loading="lazy" alt="Isolating RTU-2: open the RTU-2 disconnect, highlighted on the model, with RTU-2's card and power chain on the right."></div>
+        <ol class="legend">
+          <li data-p="49,40" data-t="40,22"><b>The disconnect</b> to open, lit on the model.</li>
+          <li data-p="31,91" data-t="20,78"><b>The plan</b>, step by step: open (off) RTU-2 disconnect, upstream.</li>
+          <li data-p="83,79" data-t="70,64"><b>Its power chain</b>, from the generator down, every value labelled.</li>
+        </ol>
+      </figure>
+    </div>
+
+    <div class="pane">
+      <div class="text">
+        <h3>Trace it on the schematic</h3>
+        <p>Find a unit on the schematic and its whole run is laid out: breaker, feeder, disconnect, the refrigerant line it shares, the floors it serves.</p>
+        <p>Rovo's Walkdown agent reads the same chain, and names the source of every number.</p>
+      </div>
+      <div class="viewport"><img src="/media/schematic-rtu2.webp" width="1800" height="882" loading="lazy" alt="The schematic zoomed on RTU-2: its breaker, feeder and disconnect in yellow, refrigerant lines dashed, and RTU-2's card listing its power chain from the source."></div>
+    </div>
+  </div></section>
+
+  <!-- ───────────── Your own building ───────────── -->
+  <section class="section own" id="own"><div class="wrap">
+    <div class="own-grid">
+      <div>
+        <h2>Map your own building, by hand or by paste</h2>
+        <p class="intro">Start with nothing but equipment tags. Add the systems when you have them.</p>
+        <dl class="specs">
+          <dt>Paste a schedule</dt><dd>Panel schedules and valve lists straight from a spreadsheet.</dd>
+          <dt>Click to connect</dt><dd>Draw a feeder or a pipe between two things on the model, or add the next valve in a run.</dd>
+          <dt>Every value signed</dt><dd>Typed values show <span class="lz entered">Entered</span> with who and when. Undo, and full history.</dd>
+          <dt>Your own scan</dt><dd>Upload a LiDAR scan (GLB) from an iPhone or iPad Pro as the site's 3D model.</dd>
+        </dl>
+      </div>
+      <figure class="marked dark" data-marks>
+        <div class="plate"><img src="/media/edit-systems.webp" width="1800" height="882" loading="lazy" alt="Edit systems mode: Select, Connect, Add and Paste tools above the model, the chilled water system chosen, and a list of systems with counts: 28 of 28 units connected."></div>
+        <ol class="legend">
+          <li data-p="33,5" data-t="33,19"><b>Select, Connect, Add, Paste</b>, with undo and history.</li>
+          <li data-p="45,5" data-t="52,19"><b>The system you're drawing</b>: chilled water here.</li>
+          <li data-p="9,18" data-t="23,15"><b>Coverage</b>: 28 of 28 units connected.</li>
+          <li data-p="9,38" data-t="23,40"><b>Systems</b>, one colour each: power, refrigerant, heating hot water.</li>
+        </ol>
+      </figure>
+    </div>
+  </div></section>
+
+  <!-- ───────────── Rovo + Teamwork Graph ───────────── -->
+  <section class="section ask" id="ask"><div class="wrap">
+    <div class="ask-grid">
+      <div class="phone"><img src="/media/rovo-still.webp" width="866" height="1920" loading="lazy" alt="Rovo chat with the Walkdown agent: RTU-2's power chain from the main switchboard to its disconnect, and its panel's load, each value marked illustrative."></div>
+      <div>
+        <h2>Ask Rovo what's already been decided</h2>
+        <p class="intro">The Walkdown agent answers in Rovo chat: what feeds RTU-2, how loaded its panel is, which decisions guard it. It names the source of every number and says when one is illustrative.</p>
+        <blockquote class="ask-q">“What would a contractor need to know before replacing RTU-2 with a larger unit?”</blockquote>
+        <p>With Teamwork Graph connected, every decision is written into the graph, linked to the work orders it blocks, so Rovo Search and other agents can find it too.</p>
+        <div class="shot"><img src="/media/teamwork-graph.webp" width="1800" height="510" loading="lazy" alt="Walkdown Settings, Teamwork Graph: Connected. Last sync Dec 17, 2026: 9 decisions written. Sync now."></div>
       </div>
     </div>
   </div></section>
 
-  <section class="section"><div class="wrap">
-    <h2>Built on Atlassian, nothing else</h2>
+  <!-- ───────────── Title block: install ───────────── -->
+  <section class="section" id="install"><div class="wrap">
     <div class="facts">
       <div><h3>Your data stays put</h3><p>Walkdown runs on Forge with no outside servers. Decisions live in your Atlassian site. <a href="/privacy/">What it stores</a></p></div>
-      <div><h3>Explainable checks</h3><p>Exact equipment tags against written decisions. Every flag shows the decision and its reason.</p></div>
-      <div><h3>Jira-native</h3><p>Comments, mentions, a workflow validator and JQL. Equipment kept in Jira Assets.</p></div>
+      <div><h3>Explainable checks</h3><p>Exact equipment tags against written decisions. Every flag shows the decision, its reason and the words that matched.</p></div>
+      <div><h3>Jira-native</h3><p>Comments, mentions, a workflow validator and JQL. A Rovo agent, Teamwork Graph, and equipment in Jira Assets.</p></div>
     </div>
-  </div></section>
 
-  <section class="section" id="install" style="padding-top:0"><div class="wrap">
-    <div class="install">
-      <div>
+    <div class="titleblock">
+      <div class="tb-main">
         <h2>Try it on your own Jira</h2>
         <p>Free, and an entry in Atlassian Codegeist 2026. You'll need to be a site admin to install.</p>
+        <ol class="tb-steps">
+          <li>Install Walkdown on your Jira Cloud site.</li>
+          <li>Open <strong>Apps → Walkdown</strong>.</li>
+          <li>Choose <strong>Explore the sample building</strong>. In about 15 seconds you have its own space, three decisions, four work orders and enforcement on.</li>
+        </ol>
         <a class="btn" href="https://developer.atlassian.com/console/install/0fa45447-08dc-430d-93a1-8501bd630d9d?signature=AYABeEUtioiIBTx6Qbd9HywqzjEAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBJhl3r2wertNOK%2FIfRhzF8wAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDGyEHIsAy2b5IHUC5QIBEIA78B%2BBakTAIBCSWobn5gEhsmC57yZXNEZXfFev%2BOZyk7pnTcNMgU9kGVGA2xqcsmw0qPDn0dkgmTEwIL8AB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgGAUZrjSb2U%2FI1IYl%2BIS26TAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQM0QmK44TQZp3AAgDqAgEQgDvfi0VcMWRQXZaFvvlkDFvbp%2FftSUpqDQknKCNyFhlwPM5YVBq0pSYsXEAecTYJ1%2FfAWbNvr%2F7DdBW%2FrQAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAfjTu7CLLaJPDPZPh7asjccAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAz01Wlgr5%2ByZgcLS%2FACARCAO%2F50twsjILAsBnsBaY5LIdq3r%2B5PKw%2BtrGffLlP1S56cO9m5lhYBLqmsFSB67j5vA1Pjqy%2FufJZRMmY7AgAAAAAMAAAQAAAAAAAAAAAAAAAAAIQEGNuVxES0VL3Co%2B3Kmrj%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADLqI9j3w%2Fgo5NCmydVr3OU39X%2F7AcNvZVl2muoc%2BiP1NtMmTV2qyw0bdkD2FEvYyFVJKAnA0W%2FlgDo%2BMkezDayLcWI%3D&amp;product=jira" data-tally="install_click" data-where="cta">Install on Jira</a>
       </div>
-      <ol>
-        <li>Install Walkdown on your Jira Cloud site.</li>
-        <li>Open <strong>Apps → Walkdown</strong>.</li>
-        <li>Choose <strong>Explore the sample building</strong>, or create a <strong>New site</strong> linked to your space.</li>
-      </ol>
+      <dl class="tb-cells">
+        <div><dt>Project</dt><dd>Walkdown for Jira</dd></div>
+        <div><dt>Sample site</dt><dd>Example Office Building, five storeys, anonymised</dd></div>
+        <div><dt>Runs on</dt><dd>Atlassian Forge. Jira, Jira Service Management, Rovo, Teamwork Graph</dd></div>
+        <div><dt>Release</dt><dd>4.1.0, December 2026</dd></div>
+        <div class="tb-index"><dt>On this page</dt><dd><ol>
+          <li><a href="#gap">The gap</a></li>
+          <li><a href="#how">How it works</a></li>
+          <li><a href="#views">Four views</a></li>
+          <li><a href="#chain">Power chain</a></li>
+          <li><a href="#own">Your building</a></li>
+          <li><a href="#ask">Rovo</a></li>
+        </ol></dd></div>
+      </dl>
     </div>
     <p class="disclaimer">Walkdown records and surfaces decisions. It does not replace a site's safety, engineering or Management of Change sign-off.</p>
   </div></section>
@@ -176,11 +392,21 @@ document.addEventListener('click', function (e) {
 </div></footer>
 
 <script>
-// Draw the red-line once, when the work order scrolls into view. Pause offscreen videos.
 (function () {
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Hero one-line: run the walkdown once it's in view (CSS runs the sequence).
+  var hero = document.querySelector('.oneline');
+  if (hero) {
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (es, o) {
+      es.forEach(function (e) { if (e.isIntersecting) { hero.classList.add('go'); o.disconnect(); } });
+    }, { threshold: 0.75 }).observe(hero);
+    else hero.classList.add('go');
+  }
+
+  // Revision cloud around the conflicting work order, sized in real pixels; drawn once in view.
   var wo = document.getElementById('wo');
   var path = wo && wo.querySelector('.redline path');
-  // Revision cloud: scallops all the way round the card, sized in real pixels.
   function cloud() {
     var svg = path.ownerSVGElement, w = svg.clientWidth, h = svg.clientHeight, m = 4;
     if (!w || !h) return;
@@ -204,7 +430,52 @@ document.addEventListener('click', function (e) {
       }, { threshold: 0.6 }).observe(wo);
     } else wo.classList.add('drawn');
   }
-  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Keynotes: each legend item names a point on the screenshot (data-p) and where its tag sits (data-t), in %.
+  var NS = 'http://www.w3.org/2000/svg';
+  document.querySelectorAll('[data-marks]').forEach(function (fig) {
+    var plate = fig.querySelector('.plate');
+    var svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('class', 'leaders'); svg.setAttribute('viewBox', '0 0 100 100');
+    svg.setAttribute('preserveAspectRatio', 'none'); svg.setAttribute('aria-hidden', 'true');
+    plate.appendChild(svg);
+    fig.querySelectorAll('.legend li').forEach(function (li, i) {
+      var p = li.dataset.p.split(','), t = li.dataset.t.split(','), n = String(i + 1);
+      var line = document.createElementNS(NS, 'line');
+      line.setAttribute('x1', p[0]); line.setAttribute('y1', p[1]); line.setAttribute('x2', t[0]); line.setAttribute('y2', t[1]);
+      line.dataset.k = n; svg.appendChild(line);
+      var dot = document.createElement('span'); dot.className = 'pt'; dot.dataset.k = n;
+      dot.style.left = p[0] + '%'; dot.style.top = p[1] + '%'; plate.appendChild(dot);
+      var key = document.createElement('span'); key.className = 'key'; key.dataset.k = n; key.textContent = n;
+      key.setAttribute('aria-hidden', 'true');
+      key.style.left = t[0] + '%'; key.style.top = t[1] + '%'; plate.appendChild(key);
+      li.tabIndex = 0;
+      var on = function () { fig.dataset.on = n; }, off = function () { delete fig.dataset.on; };
+      li.addEventListener('mouseenter', on); li.addEventListener('focus', on);
+      li.addEventListener('mouseleave', off); li.addEventListener('blur', off);
+      key.addEventListener('mouseenter', on); key.addEventListener('mouseleave', off);
+    });
+  });
+
+  // Building views: a segmented control, like the app's own.
+  var tabs = [].slice.call(document.querySelectorAll('.seg [role=tab]'));
+  function select(tab, focus) {
+    tabs.forEach(function (t) {
+      var on = t === tab;
+      t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1;
+      document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+    });
+    if (focus) tab.focus();
+  }
+  tabs.forEach(function (t, i) {
+    t.addEventListener('click', function () { select(t); });
+    t.addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (d) { e.preventDefault(); select(tabs[(i + d + tabs.length) % tabs.length], true); }
+    });
+  });
+
+  // Pause offscreen videos; no autoplay with reduced motion.
   document.querySelectorAll('video').forEach(function (v) {
     if (reduce) { v.removeAttribute('autoplay'); v.pause(); v.controls = true; return; }
     if (!('IntersectionObserver' in window)) return;
