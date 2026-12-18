@@ -97,7 +97,7 @@ Honest as of this commit. Every ✅ row is exercised by the scenario suite in `e
 | LiDAR scan upload as a site's 3D model | ✅ working |
 | Rovo agent "Walkdown" + `get-equipment-context` action ("What would a contractor need to know before replacing RTU-2?") | ✅ verified in Rovo chat on the dev site (5 of 5 test questions) |
 | Teamwork Graph connector: decisions as graph objects linked to the work orders they block; Settings shows connection and last sync | ✅ connected on the dev site: 12/12 decisions written (2026-12-16); Rovo search visibility being verified |
-| The same action as an MCP tool for external agents | ◐ deployed; not yet verified from an external MCP client |
+| The same action as an MCP tool for external agents | ✅ verified 2026-12-17 from an external MCP client (Claude Code via the Atlassian MCP server, development environment): `get-equipment-context` asked which site when several exist, then returned RTU-1 with provenance and its standing decision |
 | Equipment register mirrored into Jira Assets | ◐ import verified; a developer step, not in the product UI |
 | Public install link | ✅ production 4.2.0 deployed 2026-12-17 (same code as development 8.4.0) |
 | Contractor closeout with photos; incident replays | ⏳ designed (`docs/ARCHITECTURE.md` §6.7–6.8), not built |
