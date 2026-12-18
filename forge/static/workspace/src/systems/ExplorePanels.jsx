@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { NODE_TYPES, attrLabel, formatValue, systemOfNode } from '../../../../src/graphSchema.js';
 import { context as equipmentContext, indexGraph } from '../../../../src/graphWalk.js';
-import { curbMargin, keyFact, panelLoad } from '../EquipmentGraph.jsx';
+import { curbMargin, keyFact, panelLoad as computePanelLoad } from '../EquipmentGraph.jsx';
 import { openInJira } from '../api.js';
 import { ProvenanceChip, SystemDot } from './Inspector.jsx';
 import { STATUS_COLOURS } from './statusColours.js';
@@ -120,7 +120,7 @@ const lb = (v) => {
 };
 
 function LoadBar({ used: usedA, total: totalA, provenance }) {
-  const load = panelLoad(usedA, totalA);
+  const load = computePanelLoad(usedA, totalA);
   if (load.state === 'unknown') {
     return (
       <div className="sx-load">
@@ -229,7 +229,7 @@ export function NodeCard({ graph, node, status, panelLoad, decisions, orders, on
           <div className="sx-section-title">Power, from the source</div>
           {ctx?.powerChain.length ? (
             <ol className="sx-chain">
-              {ctx.powerChain.map((n, i) => <ChainStep key={n.id} node={n} onSelect={onSelectNode} last={i === ctx.powerChain.length - 1} status={n.type === 'Panel' && ctx.panel && panelLoad(ctx.panel.connectedBreakerA, ctx.panel.busA).pct >= 80 ? 'capacity' : null} />)}
+              {ctx.powerChain.map((n, i) => <ChainStep key={n.id} node={n} onSelect={onSelectNode} last={i === ctx.powerChain.length - 1} status={n.type === 'Panel' && ctx.panel && computePanelLoad(ctx.panel.connectedBreakerA, ctx.panel.busA).pct >= 80 ? 'capacity' : null} />)}
             </ol>
           ) : <div className="sx-empty-note">No electrical supply mapped yet. <a onClick={onEdit}>Map it</a></div>}
           {ctx?.panel && <LoadBar used={ctx.panel.connectedBreakerA} total={ctx.panel.busA} provenance={ctx.panel.provenance} />}

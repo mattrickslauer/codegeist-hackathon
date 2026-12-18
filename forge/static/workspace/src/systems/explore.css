@@ -2,7 +2,7 @@
 .sx-modes { display: flex; padding: 2px; border-radius: 9px; background: rgba(255, 255, 255, 0.06); margin-right: 4px; }
 .sx-modes button { border: 0; background: transparent; color: var(--sx-muted); font-weight: 700; font-size: 13px; padding: 6px 12px; border-radius: 7px; cursor: pointer; }
 .sx-modes button:hover { color: var(--sx-text); }
-.sx-modes .sx-mode-on { background: #e6edf3; color: #0d1117; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4); }
+.sx-modes .sx-mode-on, .sx-modes .sx-mode-on:hover { background: #e6edf3; color: #0d1117; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4); }
 
 .sx-attention { width: 288px; }
 .sx-attn-head { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; }

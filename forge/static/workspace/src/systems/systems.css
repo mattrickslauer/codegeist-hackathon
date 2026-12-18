@@ -294,3 +294,20 @@
 
 .sx-more { border: 0; background: transparent; color: var(--sx-muted); font: inherit; font-size: 12px; text-align: left; padding: 6px 0; cursor: pointer; }
 .sx-more:hover { color: var(--sx-text); }
+
+/* The toolbar always fits the workspace: labels never wrap, the view tabs never shrink, the search
+   box gives way first, edit-mode tool labels collapse to icons (titles keep them), and as a last
+   resort the tools scroll sideways instead of pushing the view tabs off screen. */
+.sx-tools { flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.sx-tools::-webkit-scrollbar { display: none; }
+.sx-tools > *, .sx-modes button, .sx-tool, .sx-views button { flex-shrink: 0; white-space: nowrap; }
+.sx-search { flex: 1 1 160px; min-width: 110px; }
+.sx-views { flex: 0 0 auto; }
+.sx-drawing select { max-width: 150px; text-overflow: ellipsis; }
+@media (max-width: 1500px) {
+  .sx-editing .sx-tool span { display: none; }
+}
+@media (max-width: 1250px) {
+  .sx-views button { padding: 0 9px; }
+}
+.sx-modal { max-height: calc(100% - 90px); overflow: auto; }

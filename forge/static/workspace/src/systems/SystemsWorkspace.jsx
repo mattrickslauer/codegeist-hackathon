@@ -375,7 +375,7 @@ export default function SystemsWorkspace({ site, source, decisions = [], orders 
   );
 
   return (
-    <div className={`sx-root sx-view-${view}`}>
+    <div className={`sx-root sx-view-${view}${editing ? ' sx-editing' : ''}`}>
       <div className="sx-stage">
         {showScene && (
           <div className="sx-pane sx-pane-3d">
