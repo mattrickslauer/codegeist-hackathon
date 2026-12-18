@@ -16,6 +16,7 @@ Every image and clip in `site/public/media/` was recorded from the real app on t
    | `create-wo.mjs` | creates the conflicting work order (FAC-279 was made this way) |
    | `shoot2.mjs` / `shoot3.mjs` | Walkdown panel and comment; blocked *In Progress* clip |
    | `shoot4.mjs` | Rovo chat with the Walkdown agent |
+   | `shoot7.mjs <name> [steps]` | 2× stills of the four views, Edit systems, unit cards, *What if?*, *How to isolate* and Settings cards (Dec 2026 page). Opens a fresh 2× context with the profile's cookies, since headless ignores `--force-device-scale-factor` |
    | `encode.sh <media dir>` | web MP4s, posters, WebP stills |
    | `preview.mjs <url>` | full-page desktop and phone screenshots of the built page |
 3. Crops are page coordinates; clips from `rec.mjs` are scaled to 1920 px wide, so crop them at 1.2× CSS px.
