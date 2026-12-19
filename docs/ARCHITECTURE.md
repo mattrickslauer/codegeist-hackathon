@@ -196,7 +196,7 @@ The agent prompt has these rules:
 - frame knock-on work (breaker, wire, disconnect, panel load, curb and roof-zone load, decisions) as checks for a licensed professional;
 - decline to state a rating that isn't in the graph, or to give a price.
 
-Verified in Rovo chat and from an external MCP client.
+Verified in Rovo chat, and from an external MCP client in the development environment.
 
 ### 3.7 Teamwork Graph connector
 

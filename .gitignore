@@ -21,4 +21,4 @@ __pycache__/
 # Local
 .DS_Store
 *.log
-.claude/worktrees/
+.claude/

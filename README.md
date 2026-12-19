@@ -89,7 +89,7 @@ Every work order in a linked space has a **Walkdown** section in its right-hand 
 <img src="site/public/media/rovo-still.webp" alt="The Walkdown agent in Rovo chat: RTU-2's power chain, each value with its source and labelled illustrative" width="360" align="right">
 
 - **Rovo agent "Walkdown"** answers questions about a unit from the site's own facts: its power chain, panel load, curb capacity, served areas and standing decisions. It cites each fact's source, says *illustrative* where it applies, and frames knock-on work as checks for a licensed professional. It declines to make up a rating or a price.
-- **MCP:** the same `get-equipment-context` action is exposed through `rovo:mcp`, so agents outside Atlassian can use it. It has been verified from an external MCP client.
+- **MCP:** the same `get-equipment-context` action is exposed through `rovo:mcp`, so agents outside Atlassian can use it. It has been verified from an external MCP client, in the development environment.
 - **Teamwork Graph connector:** every decision (with its history) is written into the graph as a work item linked to the work orders it blocks. *What's already been decided* then lives in the organisation's graph, not only in the app.
 
 <br clear="right">
@@ -118,7 +118,7 @@ The check is deterministic and fully explainable. Rovo helps people *understand*
 | **Jira / Jira Service Management** | Work orders; `jira:issueContext` with a dynamic *Can't start* / *Clear to start* lozenge and `jira:issuePanel`; the `jira:workflowValidator`, attached from the app; a JQL-indexed issue property; comments with mentions; a sample space created on first run |
 | **Rovo** | The **Walkdown** agent and its `get-equipment-context` action, also exposed as an MCP tool (`rovo:mcp`) |
 | **Teamwork Graph** | A `graph:connector` that writes decisions as work items linked to the work orders they block, with an hourly full sync. An org admin connects it once; nothing is sent until then |
-| **Jira Assets** | Optional mirror of the site's equipment register (schema *Walkdown*: Site → Level → Equipment) |
+| **Jira Assets** | Reads a site's equipment register live from Assets when the *Walkdown* schema (Site → Level → Equipment) is there, and otherwise uses the register bundled with the sample. The import that fills the schema works but has no screen in the app yet (see the roadmap) |
 
 ## Quality
 
