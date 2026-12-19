@@ -49,3 +49,15 @@ test('missingDecisions: only the statements not yet recorded (withdrawn ones cou
   assert.deepEqual(missingDecisions(wanted, [{ statement: 'B', status: 'withdrawn' }]).map((d) => d.statement), ['A', 'C']);
   assert.deepEqual(missingDecisions(wanted, []).length, 3);
 });
+
+// The sample's promise ("three blocked, one clear") from the data itself. The guest demo on the product page
+// runs exactly this in the browser, so it can't drift from what a real install shows.
+test('the sample work orders: three conflict with the sample decisions, one is clear', async () => {
+  const { evaluate } = await import('../src/match.js');
+  const { SAMPLE_DECISIONS, SAMPLE_WORK_ORDERS } = await import('../src/sampleRules.js');
+  const decisions = SAMPLE_DECISIONS.map((d, i) => ({ ...d, id: `d${i + 1}`, siteId: 's', status: 'standing' }));
+  const statuses = SAMPLE_WORK_ORDERS.map((wo) => (
+    evaluate({ text: `${wo.summary}\n${wo.text}`, manualTags: [], decisions, resolutions: {} }).conflicts.length ? 'conflict' : 'clear'
+  ));
+  assert.deepEqual(statuses, ['conflict', 'conflict', 'conflict', 'clear']);
+});

@@ -62,6 +62,18 @@ document.addEventListener('click', function (e) {
       </figure>
     </div>
 
+    <!-- The app itself, as a guest: the same UI on the sample building, running in the browser (forge/static/workspace, `npm run build:demo`).
+         Shown on wide screens with WebGL; otherwise the recorded clip above stays. -->
+    <div class="wrap">
+      <figure class="demo" id="demo" hidden>
+        <div class="viewport demo-frame">
+          <iframe title="Walkdown guest demo: the sample building" data-src="/demo/#/sites/sample" loading="eager"></iframe>
+          <button class="demo-shield" type="button" data-tally="demo_start" data-where="hero"><span>Click to explore the live demo</span></button>
+        </div>
+        <figcaption class="caption"><span><b>This is the app, not a recording.</b> The sample building, its three decisions and four work orders, running in your browser. Anything that needs Jira asks you to install.</span><span>Guest demo · nothing is saved</span></figcaption>
+      </figure>
+    </div>
+
     <div class="wrap">
       <figure class="oneline" aria-labelledby="oneline-cap">
         <div class="oneline-scroll">
@@ -391,6 +403,19 @@ document.addEventListener('click', function (e) {
   <a class="sp" href="https://github.com/mattrickslauer/codegeist-hackathon" data-tally="source_click" data-where="footer">Source on GitHub</a>
 </div></footer>
 
+<script>
+// Guest demo: only where it's usable (a wide screen with WebGL). The shield keeps the page scrolling until someone opts in.
+(function () {
+  var fig = document.getElementById('demo');
+  if (!fig || !window.matchMedia('(min-width: 1000px)').matches) return;
+  try { var c = document.createElement('canvas'); if (!(c.getContext('webgl2') || c.getContext('webgl'))) return; } catch (e) { return; }
+  var frame = fig.querySelector('iframe'), shield = fig.querySelector('.demo-shield');
+  frame.src = frame.getAttribute('data-src');
+  fig.hidden = false;
+  document.querySelector('.hero').classList.add('has-demo');
+  shield.addEventListener('click', function () { shield.remove(); frame.focus(); });
+})();
+</script>
 <script>
 (function () {
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;

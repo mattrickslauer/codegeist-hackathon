@@ -38,6 +38,13 @@ aws route53 change-resource-record-sets --hosted-zone-id "$ZONE_ID" \
 JSON
 )" --query 'ChangeInfo.Status' --output text
 
+# The guest demo at the top of the home page is the app's own UI, built against an in-browser stand-in for Forge.
+say "Building the guest demo into $SITE/public/demo"
+UI="$SITE/../forge/static/workspace"
+[ -d "$UI/node_modules" ] || npm --prefix "$UI" ci --silent
+npm --prefix "$UI" run build:demo --silent
+[ -f "$SITE/public/demo/index.html" ] || { echo "Guest demo build is missing" >&2; exit 1; }
+
 say "Syncing $SITE/public to $BUCKET"
 aws s3 sync "$SITE/public" "s3://$BUCKET" --delete --only-show-errors \
   --exclude "*.html" --cache-control "public, max-age=86400"

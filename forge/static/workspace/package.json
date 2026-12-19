@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "vite build",
     "test": "node --test test/*.test.mjs",
-    "dev:mock": "vite --mode mock"
+    "dev:mock": "vite --mode mock",
+    "dev:demo": "vite --mode demo",
+    "build:demo": "vite build --mode demo"
   },
   "dependencies": {
     "@forge/bridge": "7.2.1",

@@ -104,7 +104,7 @@ Runtime: `nodejs24.x`, arm64, 256 MB. `app.rovo` metadata is declared for `rovo:
 | Function | Input → output | Auth |
 |---|---|---|
 | `ensureSampleSpace` | → `{ space, created }`: the sample's own space, key `WKD` (or `WKD2`/`WKD3` if taken), *Walkdown sample – Example Office Building*. Uses the JSM facilities template, else Jira business, else software. Reused when it exists | asUser (Jira admin) |
-| `loadSampleBuilding` | `{ space }` → `{ site, decisions, graph }`: the site, three standing decisions (`src/samples.js`) and its building graph. Reuses an existing sample site and adds only missing decisions | Any user |
+| `loadSampleBuilding` | `{ space }` → `{ site, decisions, graph }`: the site, three standing decisions (`SAMPLE_DECISIONS` in `src/sampleRules.js`) and its building graph. Reuses an existing sample site and adds only missing decisions | Any user |
 | `seedSampleWorkOrders` | `{ siteId }` → `{ keys, statuses }`: four work orders (three conflicting, one clear), once per site, each checked directly | asUser |
 
 **Decisions and work orders**
@@ -263,6 +263,7 @@ Egress: none. CSP additions: none. Personal data stored: Atlassian account IDs o
 | `SiteDecisions.jsx` | Decisions by status; approve, reject, withdraw; *Record a decision* with an equipment picker, guards and an optional pin on a scan |
 | `cspSafeTextures.js` | GLTFLoader plugin that decodes embedded textures with `createImageBitmap(Blob)` instead of fetching a `blob:` URL (§5) |
 | `dev/mockBridge.js` | `npm run dev:mock`: the whole UI locally on an in-memory sample building, running the same pure graph modules. Not in the Forge bundle |
+| `dev/demoBridge.js` | `npm run build:demo`: the guest demo embedded on the product page. The same UI on the sample building, with the check (`match.js`) and the graph engine running in the browser; actions that need Jira open an *Install on Jira* prompt. Built into `site/public/demo/`. Not in the Forge bundle |
 
 The UI follows Atlassian Design System tokens, so it matches Jira light and dark. The Building view is a dark studio surface in both themes, so system colours read clearly on the 3D canvas.
 
@@ -280,7 +281,7 @@ Graph invariants are tested in `forge/test/graph-seed.test.mjs`. The illustrativ
 
 ## 4. Testing
 
-- **Unit tests** (`npm test` in `forge/` and `forge/static/workspace/`), 140 in total:
+- **Unit tests** (`npm test` in `forge/` and `forge/static/workspace/`), 141 in total:
   - matching, including tag and action variants;
   - sample setup rules (retry-safe space and decisions);
   - the graph engine: walk, impact, isolation, edits with inverses, import;

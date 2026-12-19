@@ -2,7 +2,7 @@
 
 **Every decision about a building, pinned to the equipment it governs and enforced on every Jira work order.**
 
-[Install on your site](#try-it-in-five-minutes-judges-start-here) · [Product page](https://walkdown.mattrickslauer.com) · [Architecture](docs/ARCHITECTURE.md)
+[Install on your site](#try-it-in-five-minutes-judges-start-here) · [Product page with a guest demo](https://walkdown.mattrickslauer.com) · [Architecture](docs/ARCHITECTURE.md)
 
 ![The sample building in Walkdown: RTU-1 is blocked by a work order that conflicts with a standing decision, and the north roof panel is near capacity](site/public/media/hero.webp)
 
@@ -122,7 +122,7 @@ The check is deterministic and fully explainable. Rovo helps people *understand*
 
 ## Quality
 
-- **140 unit tests** across the matching rules, sample setup, the graph engine (walk, impact, isolation, edits, import), Teamwork Graph mapping, workflow planning and UI state. Run `npm test` in `forge/` and in `forge/static/workspace/`.
+- **141 unit tests** across the matching rules, sample setup, the graph engine (walk, impact, isolation, edits, import), Teamwork Graph mapping, workflow planning and UI state. Run `npm test` in `forge/` and in `forge/static/workspace/`.
 - **A scenario suite in real Jira** ([`e2e/`](e2e/README.md)). It drives the deployed app against a fictional clinic's equipment and passes **31 of 31 scenarios** (24 core, 7 expected-behaviour). They cover detection, notification, all three resolutions, automatic re-checks, scope, JQL and enforcement. A separate script runs the judge's one-click path end to end in about 12 seconds.
 - **Honest data.** Every value in the building graph carries its provenance and source. Illustrative data is labelled in the UI, by the agent and in this README.
 - **Safe by default.** The app makes no egress, stores account IDs as its only personal data, never touches spaces it didn't create unless you link them, and needs Jira admin rights only to create the sample's space and to turn on enforcement. See the [privacy policy](https://walkdown.mattrickslauer.com/privacy/).

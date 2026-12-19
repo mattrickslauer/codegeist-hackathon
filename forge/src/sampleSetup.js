@@ -10,23 +10,15 @@ import api, { route } from '@forge/api';
 import { kvs } from '@forge/kvs';
 import { getSite, markSampleSeeded } from './sites';
 import { checkWorkOrder } from './check';
-import { SAMPLE_SPACE, classifyCreateFailure, isSampleSpaceName, sampleSpaceCandidates } from './sampleRules';
+import { SAMPLE_SPACE, SAMPLE_WORK_ORDERS, classifyCreateFailure, isSampleSpaceName, sampleSpaceCandidates } from './sampleRules';
 
-export { SAMPLE_SPACE };
+export { SAMPLE_SPACE, SAMPLE_WORK_ORDERS };
 
 // JSM's facilities template first (work orders look like a facilities team's), then plain Jira.
 const TEMPLATES = [
   ['service_desk', 'com.atlassian.servicedesk:simplified-facilities-service-desk'],
   ['business', 'com.atlassian.jira-core-project-templates:jira-core-simplified-task-tracking'],
   ['software', 'com.pyxis.greenhopper.jira:gh-simplified-kanban-classic'],
-];
-
-/** Work orders for the sample building. Three conflict with its standing decisions (src/samples.js), one is clear. */
-export const SAMPLE_WORK_ORDERS = [
-  { summary: 'Shut down RTU-1 Tuesday 10:00 for coil cleaning', text: 'Quarterly coil cleaning on RTU-1. Unit off for about three hours from 10:00.' },
-  { summary: 'Take HWB-1 and HWB-2 offline Saturday to replace the flue liners', text: 'Contractor quote attached. Both boilers off from 07:00 to 15:00.' },
-  { summary: 'Check refrigerant charge on CU-2', text: 'Unit short-cycling since Monday. Gauges on, about an hour.' },
-  { summary: 'Replace the filters on RTU-2', text: 'Quarterly filter change. The unit keeps running.' },
 ];
 
 const adf = (text) => ({ type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] });

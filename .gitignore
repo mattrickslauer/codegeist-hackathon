@@ -22,3 +22,6 @@ __pycache__/
 .DS_Store
 *.log
 .claude/
+
+# The guest demo on the product page: built by site/infra/deploy.sh (npm run build:demo)
+site/public/demo/
